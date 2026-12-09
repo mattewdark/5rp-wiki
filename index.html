@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>5RP-Wiki — Игровой центр GTA 5 RP</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
@@ -49,10 +50,8 @@
 <body>
   <div id="root"></div>
 
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
     (function () {
-      // Initial BP farm tasks organized by GTA 5 RP categories
       const INITIAL_TASKS_DATA = [
         [
           'Лёгкие',
@@ -235,32 +234,8 @@
         { id: 'settings', label: 'Настройки' },
       ];
 
-      const DISCORD_APP_PROFILES = [
-        {
-          id: 'discord_app_matthew',
-          tag: 'Matthew Gigabyte',
-          handle: '@matthew.gigabyte',
-          serverTag: 'Antwoord FamQ • GTA 5 RP',
-          badge: 'DC App',
-        },
-        {
-          id: 'discord_app_twink_1',
-          tag: 'Matthew Twink',
-          handle: '@matthew.twink',
-          serverTag: 'GTA 5 RP • Твинк',
-          badge: 'DC App',
-        },
-        {
-          id: 'discord_app_guest',
-          tag: 'Игрок 5RP',
-          handle: '@player.5rp',
-          serverTag: 'Локальный профиль',
-          badge: 'DC App',
-        },
-      ];
-
-      const STORAGE_KEY_BASE = '5rp_wiki_html_v1';
       const LAST_PROFILE_KEY = '5rp_wiki_last_profile_html_v1';
+      const SUPABASE_CONFIG_KEY = '5rp_wiki_supabase_config_v1';
 
       function uid() {
         if (window.crypto && window.crypto.randomUUID) {
@@ -292,16 +267,6 @@
 
       function isWithin30Days(ts) {
         return Date.now() - (Number(ts) || 0) <= 30 * 86400000;
-      }
-
-      function simpleProfileId(text) {
-        let hash = 2166136261;
-        const str = String(text || '').trim().toLowerCase();
-        for (let i = 0; i < str.length; i++) {
-          hash ^= str.charCodeAt(i);
-          hash = Math.imul(hash, 16777619);
-        }
-        return (hash >>> 0).toString(36);
       }
 
       function escapeHtml(value) {
@@ -443,15 +408,11 @@
         };
       }
 
-      // Application state
       let accountId = null;
       let isAuthenticated = false;
       let supabaseClient = null;
       let cloudSaveTimer = null;
       let authBusy = false;
-      const SUPABASE_CONFIG_KEY = '5rp_wiki_supabase_config_v1';
-      let selectedDiscordApp = DISCORD_APP_PROFILES[0];
-      let discordNickInput = '';
       let activePage = 'home';
       let toastMessage = '';
 
@@ -485,126 +446,7 @@
       let spankCost = 40;
 
       let modalState = null;
-
       let appData = normalizeState(null);
-
-      function getSupabaseConfig() {
-        try { return JSON.parse(localStorage.getItem(SUPABASE_CONFIG_KEY) || 'null'); }
-        catch (_) { return null; }
-      }
-
-      function configureSupabase() {
-        const cfg = getSupabaseConfig();
-        if (!cfg || !cfg.url || !cfg.anonKey || !window.supabase?.createClient) return false;
-        try {
-          supabaseClient = window.supabase.createClient(cfg.url, cfg.anonKey, {
-            auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
-          });
-          return true;
-        } catch (err) {
-          console.error('Supabase configuration error:', err);
-          return false;
-        }
-      }
-
-      async function setupSupabase() {
-        const old = getSupabaseConfig() || {};
-        const url = (window.prompt('Вставь Project URL из Supabase → Settings → API', old.url || '') || '').trim();
-        if (!url) return;
-        const anonKey = (window.prompt('Вставь публичный anon / publishable key из Supabase → Settings → API', old.anonKey || '') || '').trim();
-        if (!anonKey) return;
-        if (!/^https:\/\//i.test(url)) { alert('Project URL должен начинаться с https://'); return; }
-        localStorage.setItem(SUPABASE_CONFIG_KEY, JSON.stringify({ url: url.replace(/\/$/, ''), anonKey }));
-        configureSupabase();
-        showToast('Настройки Supabase сохранены. Теперь можно войти через Discord.');
-      }
-
-      function saveState() {
-        if (!accountId) return;
-        try { localStorage.setItem(`5rp_wiki_html_data_${accountId}`, JSON.stringify(appData)); } catch (_) {}
-        if (!supabaseClient || !isAuthenticated) return;
-        window.clearTimeout(cloudSaveTimer);
-        cloudSaveTimer = window.setTimeout(async () => {
-          try {
-            const { data: { user } } = await supabaseClient.auth.getUser();
-            if (!user) return;
-            const { error } = await supabaseClient.from('player_data').upsert({
-              user_id: user.id, data: appData, updated_at: new Date().toISOString()
-            }, { onConflict: 'user_id' });
-            if (error) throw error;
-          } catch (err) {
-            console.error('Cloud save failed:', err);
-            toastMessage = 'Не удалось сохранить данные в облако. Проверь таблицу player_data и RLS.';
-            renderApp();
-          }
-        }, 650);
-      }
-
-      async function loginWithDiscord() {
-        if (authBusy) return;
-        if (!supabaseClient && !configureSupabase()) {
-          alert('Сначала настрой Supabase: нажми «Настроить Supabase» и введи Project URL и публичный anon key.');
-          return;
-        }
-        authBusy = true;
-        try {
-          const { error } = await supabaseClient.auth.signInWithOAuth({
-            provider: 'discord',
-            options: { redirectTo: window.location.href.split('#')[0] }
-          });
-          if (error) throw error;
-        } catch (err) {
-          alert('Не удалось начать вход через Discord: ' + (err.message || err));
-          authBusy = false;
-          renderApp();
-        }
-      }
-
-      async function handleAuthSession(session) {
-        if (!session?.user) {
-          isAuthenticated = false;
-          accountId = null;
-          renderApp();
-          return;
-        }
-        const user = session.user;
-        accountId = user.id;
-        const meta = user.user_metadata || {};
-        const nick = meta.full_name || meta.global_name || meta.name || meta.preferred_username || meta.user_name || user.email || 'Discord игрок';
-        let cloudData = null;
-        try {
-          const { data, error } = await supabaseClient.from('player_data').select('data').eq('user_id', user.id).maybeSingle();
-          if (error) throw error;
-          cloudData = data?.data || null;
-        } catch (err) {
-          console.error('Cloud load failed:', err);
-          alert('Не удалось загрузить профиль из Supabase. Проверь SQL-таблицу и политики RLS.');
-        }
-        if (cloudData) appData = normalizeState(cloudData, nick);
-        else {
-          try {
-            const local = localStorage.getItem(`5rp_wiki_html_data_${user.id}`);
-            appData = normalizeState(local ? JSON.parse(local) : null, nick);
-          } catch (_) { appData = normalizeState(null, nick); }
-        }
-        appData.nick = nick;
-        appData.profileMeta = 'Подтверждённый аккаунт Discord';
-        isAuthenticated = true;
-        authBusy = false;
-        try { localStorage.setItem(LAST_PROFILE_KEY, user.id); } catch (_) {}
-        renderApp();
-        if (!cloudData) saveState();
-        showToast(`Вход выполнен: ${nick}`);
-      }
-
-      async function logoutDiscord() {
-        if (!supabaseClient) return;
-        await supabaseClient.auth.signOut();
-        isAuthenticated = false;
-        accountId = null;
-        appData = normalizeState(null);
-        renderApp();
-      }
 
       function showToast(msg) {
         toastMessage = msg;
@@ -625,6 +467,145 @@
 
       function getMultiplier() {
         return (appData.boosts?.server ? 2 : 1) * (appData.boosts?.vip ? 2 : 1);
+      }
+
+      function getSupabaseConfig() {
+        try {
+          return JSON.parse(localStorage.getItem(SUPABASE_CONFIG_KEY) || 'null');
+        } catch (_) {
+          return null;
+        }
+      }
+
+      function configureSupabase() {
+        const cfg = getSupabaseConfig();
+        if (!cfg || !cfg.url || !cfg.anonKey || !window.supabase?.createClient) return false;
+        try {
+          supabaseClient = window.supabase.createClient(cfg.url, cfg.anonKey, {
+            auth: {
+              persistSession: true,
+              autoRefreshToken: true,
+              detectSessionInUrl: true,
+            },
+          });
+          return true;
+        } catch (err) {
+          console.error('Supabase configuration error:', err);
+          return false;
+        }
+      }
+
+      function saveState() {
+        if (!accountId) return;
+        try {
+          localStorage.setItem(`5rp_wiki_html_data_${accountId}`, JSON.stringify(appData));
+        } catch (_) {}
+        if (!supabaseClient || !isAuthenticated) return;
+        window.clearTimeout(cloudSaveTimer);
+        cloudSaveTimer = window.setTimeout(async () => {
+          try {
+            const {
+              data: { user },
+            } = await supabaseClient.auth.getUser();
+            if (!user) return;
+            const { error } = await supabaseClient.from('player_data').upsert(
+              {
+                user_id: user.id,
+                data: appData,
+                updated_at: new Date().toISOString(),
+              },
+              { onConflict: 'user_id' }
+            );
+            if (error) throw error;
+          } catch (err) {
+            console.error('Cloud save failed:', err);
+            toastMessage = 'Не удалось сохранить данные в облако.';
+            renderApp();
+          }
+        }, 650);
+      }
+
+      async function loginWithDiscord() {
+        if (authBusy) return;
+        if (!supabaseClient && !configureSupabase()) {
+          alert('Вход через Discord пока не настроен на стороне проекта.');
+          return;
+        }
+        authBusy = true;
+        renderApp();
+        try {
+          const { error } = await supabaseClient.auth.signInWithOAuth({
+            provider: 'discord',
+            options: { redirectTo: window.location.href.split('#')[0] },
+          });
+          if (error) throw error;
+        } catch (err) {
+          alert('Не удалось начать вход через Discord: ' + (err.message || err));
+          authBusy = false;
+          renderApp();
+        }
+      }
+
+      async function handleAuthSession(session) {
+        if (!session?.user) {
+          isAuthenticated = false;
+          accountId = null;
+          renderApp();
+          return;
+        }
+        const user = session.user;
+        accountId = user.id;
+        const meta = user.user_metadata || {};
+        const nick =
+          meta.full_name ||
+          meta.global_name ||
+          meta.name ||
+          meta.preferred_username ||
+          meta.user_name ||
+          user.email ||
+          'Discord игрок';
+        let cloudData = null;
+        try {
+          const { data, error } = await supabaseClient
+            .from('player_data')
+            .select('data')
+            .eq('user_id', user.id)
+            .maybeSingle();
+          if (error) throw error;
+          cloudData = data?.data || null;
+        } catch (err) {
+          console.error('Cloud load failed:', err);
+        }
+        if (cloudData) {
+          appData = normalizeState(cloudData, nick);
+        } else {
+          try {
+            const local = localStorage.getItem(`5rp_wiki_html_data_${user.id}`);
+            appData = normalizeState(local ? JSON.parse(local) : null, nick);
+          } catch (_) {
+            appData = normalizeState(null, nick);
+          }
+        }
+        appData.nick = nick;
+        appData.profileMeta = 'Подтверждённый аккаунт Discord';
+        isAuthenticated = true;
+        authBusy = false;
+        try {
+          localStorage.setItem(LAST_PROFILE_KEY, user.id);
+        } catch (_) {}
+        renderApp();
+        if (!cloudData) saveState();
+        showToast(`Вход выполнен: ${nick}`);
+      }
+
+      async function logoutDiscord() {
+        if (supabaseClient) {
+          await supabaseClient.auth.signOut();
+        }
+        isAuthenticated = false;
+        accountId = null;
+        appData = normalizeState(null);
+        renderApp();
       }
 
       function openModal(title, fields, onSubmit) {
@@ -786,6 +767,29 @@
                     </div>
                   </div>
                 </div>
+
+                <div class="rounded-2xl border p-5 shadow-md" style="background:${cardBg};border-color:${cardBorder}">
+                  <h2 class="text-lg font-bold">Архив обновлений</h2>
+                  <div class="mt-3">
+                    ${
+                      (appData.updates || []).length
+                        ? appData.updates
+                            .map(
+                              (u) => `
+                              <div class="mb-2.5 rounded-xl border p-3.5" style="background:${subBg};border-color:${subBorder}">
+                                <div class="flex items-center justify-between gap-2">
+                                  <b class="text-sm font-bold">${escapeHtml(u.title)}</b>
+                                  <small class="text-xs opacity-65">${formatTime(u.at)}</small>
+                                </div>
+                                <p class="mt-1 text-xs opacity-75">${escapeHtml(u.body)}</p>
+                              </div>
+                            `
+                            )
+                            .join('')
+                        : `<div class="rounded-xl border border-dashed p-5 text-center text-sm opacity-70" style="border-color:${subBorder}">Архив обновлений пуст.</div>`
+                    }
+                  </div>
+                </div>
               </div>
             `;
           } else if (activePage === 'farm') {
@@ -890,6 +894,7 @@
                     <div class="mt-3 flex flex-wrap gap-2">
                       <button type="button" data-action="add-farm-task" class="nav-morph-btn rounded-xl px-3.5 py-2 text-xs font-extrabold text-white" style="background:${primaryGrad}">+ Задание</button>
                       <button type="button" data-action="add-farm-cat" class="nav-morph-btn rounded-xl border px-3 py-2 text-xs font-semibold" style="background:${subBg};border-color:${subBorder}">+ Категория</button>
+                      <button type="button" data-action="rename-farm-cat" class="nav-morph-btn rounded-xl border px-3 py-2 text-xs font-semibold" style="background:${subBg};border-color:${subBorder}">Переименовать</button>
                       <button type="button" data-action="sort-farm-layout" class="nav-morph-btn rounded-xl border px-3 py-2 text-xs font-semibold" style="background:${subBg};border-color:${subBorder}">Сортировать список</button>
                     </div>
                     <div class="mt-3 flex flex-wrap gap-2">
@@ -939,42 +944,467 @@
                 if (debtSort === 'new') return (b.createdAt || 0) - (a.createdAt || 0);
                 return String(a.person || '').localeCompare(String(b.person || ''));
               });
+            const historyList = (appData.debtHistory || [])
+              .filter((h) => isWithin30Days(h.at))
+              .sort((a, b) => (b.at || 0) - (a.at || 0));
 
+            pageHtml = `
+              <div class="space-y-4">
+                <div class="rounded-2xl border p-5 shadow-md" style="background:${cardBg};border-color:${cardBorder}">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h2 class="text-xl font-bold">Деньги · Активные долги</h2>
+                    <div class="flex flex-wrap gap-2">
+                      <select data-bind="debtSort" class="rounded-xl border px-3 py-2 text-xs outline-none" style="background:${inputBg};border-color:${inputBorder};color:${textColor}">
+                        <option value="person" ${debtSort === 'person' ? 'selected' : ''}>По человеку</option>
+                        <option value="amount" ${debtSort === 'amount' ? 'selected' : ''}>По сумме</option>
+                        <option value="new" ${debtSort === 'new' ? 'selected' : ''}>Сначала новые</option>
+                      </select>
+                      <button type="button" data-action="create-debt" class="nav-morph-btn rounded-xl px-4 py-2 text-xs font-extrabold text-white" style="background:${primaryGrad}">+ Создать запись</button>
+                    </div>
+                  </div>
+                  <div class="mt-4 space-y-2.5">
+                    ${
+                      list.length
+                        ? list
+                            .map(
+                              (d) => `
+                            <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3.5" style="background:${subBg};border-color:${subBorder}">
+                              <div>
+                                <b class="text-sm font-bold">${escapeHtml(d.person)}</b>
+                                <div class="text-xs opacity-75">${escapeHtml(d.role)} · ${formatTime(d.createdAt)}${d.due ? ` · Срок: ${escapeHtml(d.due)}` : ''}</div>
+                              </div>
+                              <div class="flex flex-wrap items-center gap-2">
+                                <span class="font-mono text-base font-black text-[#ff9a3d]">${formatMoney(d.remaining)}</span>
+                                <button type="button" data-action="repay-debt" data-id="${d.id}" class="rounded-lg px-3 py-1.5 text-xs font-bold text-white" style="background:${primaryGrad}">Оплата</button>
+                                <button type="button" data-action="close-debt" data-id="${d.id}" class="rounded-lg border px-2.5 py-1.5 text-xs font-semibold" style="background:${cardBg};border-color:${cardBorder}">Закрыть</button>
+                                <button type="button" data-action="delete-debt" data-id="${d.id}" class="rounded-lg border border-[#65333a] bg-[#3b2227] px-2.5 py-1.5 text-xs font-semibold text-[#ff9ba1]">×</button>
+                              </div>
+                            </div>
+                          `
+                            )
+                            .join('')
+                        : `<div class="rounded-xl border border-dashed p-6 text-center text-sm opacity-70" style="border-color:${subBorder}">Активных долгов нет.</div>`
+                    }
+                  </div>
+                </div>
+
+                <div class="rounded-2xl border p-5 shadow-md" style="background:${cardBg};border-color:${cardBorder}">
+                  <h3 class="text-base font-bold">История за 30 дней</h3>
+                  <div class="mt-3 space-y-2">
+                    ${
+                      historyList.length
+                        ? historyList
+                            .map(
+                              (h) => `
+                            <div class="flex items-center justify-between gap-2 rounded-xl border p-3 text-xs" style="background:${subBg};border-color:${subBorder}">
+                              <div><b>${escapeHtml(h.person)}</b> · ${escapeHtml(h.action)} · ${formatTime(h.at)}</div>
+                              <b class="font-mono text-[#ff9a3d]">${formatMoney(h.amount)}</b>
+                            </div>
+                          `
+                            )
+                            .join('')
+                        : `<div class="rounded-xl border border-dashed p-4 text-center text-xs opacity-70" style="border-color:${subBorder}">История за последние 30 дней пуста.</div>`
+                    }
+                  </div>
+                </div>
+              </div>
+            `;
+          } else if (activePage === 'clothes') {
+            const list = (appData.clothingRecords || [])
+              .filter((c) => !c.closedAt)
+              .sort((a, b) => {
+                if (clothesSort === 'item') return String(a.item || '').localeCompare(String(b.item || ''));
+                if (clothesSort === 'new') return (b.createdAt || 0) - (a.createdAt || 0);
+                return String(a.person || '').localeCompare(String(b.person || ''));
+              });
+            const historyList = (appData.clothingHistory || [])
+              .filter((h) => isWithin30Days(h.at))
+              .sort((a, b) => (b.at || 0) - (a.at || 0));
+
+            pageHtml = `
+              <div class="space-y-4">
+                <div class="rounded-2xl border p-5 shadow-md" style="background:${cardBg};border-color:${cardBorder}">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h2 class="text-xl font-bold">Одежда · Активные записи</h2>
+                    <div class="flex flex-wrap gap-2">
+                      <select data-bind="clothesSort" class="rounded-xl border px-3 py-2 text-xs outline-none" style="background:${inputBg};border-color:${inputBorder};color:${textColor}">
+                        <option value="person" ${clothesSort === 'person' ? 'selected' : ''}>По человеку</option>
+                        <option value="item" ${clothesSort === 'item' ? 'selected' : ''}>По предмету</option>
+                        <option value="new" ${clothesSort === 'new' ? 'selected' : ''}>Сначала новые</option>
+                      </select>
+                      <button type="button" data-action="create-clothes" class="nav-morph-btn rounded-xl px-4 py-2 text-xs font-extrabold text-white" style="background:${primaryGrad}">+ Создать запись</button>
+                    </div>
+                  </div>
+                  <div class="mt-4 space-y-2.5">
+                    ${
+                      list.length
+                        ? list
+                            .map(
+                              (c) => `
+                            <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3.5" style="background:${subBg};border-color:${subBorder}">
+                              <div>
+                                <b class="text-sm font-bold">${escapeHtml(c.item)}</b>
+                                <div class="text-xs opacity-75">${escapeHtml(c.role)} · ${escapeHtml(c.person)} · ${formatTime(c.createdAt)}</div>
+                                <div class="text-xs opacity-65">Пол: ${escapeHtml(c.gender || 'Не указан')} · Цвет: ${escapeHtml(c.color || 'не указан')}${c.comment ? ` · ${escapeHtml(c.comment)}` : ''}</div>
+                              </div>
+                              <div class="flex gap-2">
+                                <button type="button" data-action="return-clothes" data-id="${c.id}" class="rounded-lg px-3 py-1.5 text-xs font-bold text-white" style="background:${primaryGrad}">Возврат</button>
+                                <button type="button" data-action="delete-clothes" data-id="${c.id}" class="rounded-lg border border-[#65333a] bg-[#3b2227] px-2.5 py-1.5 text-xs font-semibold text-[#ff9ba1]">×</button>
+                              </div>
+                            </div>
+                          `
+                            )
+                            .join('')
+                        : `<div class="rounded-xl border border-dashed p-6 text-center text-sm opacity-70" style="border-color:${subBorder}">Активных записей об одежде нет.</div>`
+                    }
+                  </div>
+                </div>
+
+                <div class="rounded-2xl border p-5 shadow-md" style="background:${cardBg};border-color:${cardBorder}">
+                  <h3 class="text-base font-bold">История возвратов за 30 дней</h3>
+                  <div class="mt-3 space-y-2">
+                    ${
+                      historyList.length
+                        ? historyList
+                            .map(
+                              (h) => `
+                            <div class="rounded-xl border p-3 text-xs" style="background:${subBg};border-color:${subBorder}">
+                              <b>${escapeHtml(h.item)}</b> · ${escapeHtml(h.person)} · ${escapeHtml(h.action)} · ${formatTime(h.at)}
+                            </div>
+                          `
+                            )
+                            .join('')
+                        : `<div class="rounded-xl border border-dashed p-4 text-center text-xs opacity-70" style="border-color:${subBorder}">История возвратов пуста.</div>`
+                    }
+                  </div>
+                </div>
+              </div>
+            `;
+          } else if (activePage === 'keys') {
+            const list = (appData.keyRecords || []).filter(
+              (k) => !k.closedAt && k.direction === keyView
+            );
+            pageHtml = `
+              <div class="space-y-4">
+                <div class="rounded-2xl border p-5 shadow-md" style="background:${cardBg};border-color:${cardBorder}">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h2 class="text-xl font-bold">Ключи от авто</h2>
+                    <div class="flex flex-wrap gap-2">
+                      <button type="button" data-action="manage-twinks" class="nav-morph-btn rounded-xl border px-3 py-2 text-xs font-semibold" style="background:${subBg};border-color:${subBorder}">Твинки (${(appData.twinks || []).length})</button>
+                      <button type="button" data-action="add-car" class="nav-morph-btn rounded-xl px-3.5 py-2 text-xs font-extrabold text-white" style="background:${primaryGrad}">+ Авто</button>
+                      <button type="button" data-action="add-key-record" class="nav-morph-btn rounded-xl border px-3.5 py-2 text-xs font-semibold" style="background:${subBg};border-color:${subBorder}">+ Запись ключей</button>
+                    </div>
+                  </div>
+
+                  <div class="mt-4 flex flex-wrap gap-2">
+                    <button type="button" data-action="set-key-view" data-view="issued" class="nav-morph-btn rounded-xl px-3.5 py-2 text-xs font-bold" style="${keyView === 'issued' ? `background:${primaryGrad};color:#fff` : `background:${subBg};border:1px solid ${subBorder}`}">Выданные</button>
+                    <button type="button" data-action="set-key-view" data-view="mine" class="nav-morph-btn rounded-xl px-3.5 py-2 text-xs font-bold" style="${keyView === 'mine' ? `background:${primaryGrad};color:#fff` : `background:${subBg};border:1px solid ${subBorder}`}">У меня</button>
+                    <button type="button" data-action="set-key-view" data-view="cars" class="nav-morph-btn rounded-xl px-3.5 py-2 text-xs font-bold" style="${keyView === 'cars' ? `background:${primaryGrad};color:#fff` : `background:${subBg};border:1px solid ${subBorder}`}">Мои авто (${(appData.cars || []).length})</button>
+                  </div>
+
+                  <div class="mt-4 space-y-2.5">
+                    ${
+                      keyView === 'cars'
+                        ? (appData.cars || []).length
+                          ? appData.cars
+                              .map(
+                                (car) => `
+                              <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border p-3.5" style="background:${subBg};border-color:${subBorder}">
+                                <div>
+                                  <b class="text-sm font-bold">${escapeHtml(car.name)}</b>
+                                  <div class="text-xs opacity-75">Номер: ${escapeHtml(car.plate || 'не указан')} · Цвет: ${escapeHtml(car.color || 'не указан')}${car.note ? ` · ${escapeHtml(car.note)}` : ''}</div>
+                                </div>
+                                <button type="button" data-action="delete-car" data-id="${car.id}" class="rounded-lg border border-[#65333a] bg-[#3b2227] px-2.5 py-1.5 text-xs font-semibold text-[#ff9ba1]">×</button>
+                              </div>
+                            `
+                              )
+                              .join('')
+                          : `<div class="rounded-xl border border-dashed p-6 text-center text-sm opacity-70" style="border-color:${subBorder}">Автомобилей пока нет.</div>`
+                        : list.length
+                          ? list
+                              .map(
+                                (rec) => `
+                              <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border p-3.5" style="background:${subBg};border-color:${subBorder}">
+                                <div>
+                                  <b class="text-sm font-bold">${escapeHtml(rec.car)}</b>
+                                  <div class="text-xs opacity-75">${keyView === 'issued' ? 'Выдано: ' : 'От: '}${escapeHtml(rec.person)} · Номер: ${escapeHtml(rec.plate || 'не указан')} · ${formatTime(rec.createdAt)}</div>
+                                </div>
+                                <div class="flex gap-2">
+                                  <button type="button" data-action="close-key" data-id="${rec.id}" class="rounded-lg px-3 py-1.5 text-xs font-bold text-white" style="background:${primaryGrad}">Возврат</button>
+                                  <button type="button" data-action="delete-key" data-id="${rec.id}" class="rounded-lg border border-[#65333a] bg-[#3b2227] px-2.5 py-1.5 text-xs font-semibold text-[#ff9ba1]">×</button>
+                                </div>
+                              </div>
+                            `
+                              )
+                              .join('')
+                          : `<div class="rounded-xl border border-dashed p-6 text-center text-sm opacity-70" style="border-color:${subBorder}">Записей в этом разделе пока нет.</div>`
+                    }
+                  </div>
+                </div>
+              </div>
+            `;
+          } else if (activePage === 'payments') {
+            const now = Date.now();
+            const homeT = appData.paymentTimers?.home || { paidAt: 0, durationDays: 7 };
+            const leaseT = appData.paymentTimers?.lease || { paidAt: 0, durationDays: 30 };
+            const homeDue = homeT.paidAt ? homeT.paidAt + (homeT.durationDays || 7) * 86400000 : 0;
+            const leaseDue = leaseT.paidAt ? leaseT.paidAt + (leaseT.durationDays || 30) * 86400000 : 0;
+
+            pageHtml = `
+              <div class="space-y-4">
+                <div class="rounded-2xl border p-4" style="background:${cardBg};border-color:${cardBorder}">
+                  <label class="inline-flex cursor-pointer items-center gap-2 text-sm font-bold">
+                    <input type="checkbox" data-bind="paymentVip" ${appData.paymentVip ? 'checked' : ''} class="h-4 w-4 accent-[#ff8a24]" />
+                    <span>Platinum VIP (жильё 31 дн. вместо 7 дн.)</span>
+                  </label>
+                </div>
+
+                <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+                  <div class="rounded-2xl border p-5 shadow-md" style="background:${cardBg};border-color:${cardBorder}">
+                    <h3 class="text-base font-bold">Квартира / дом</h3>
+                    <p class="mt-2 text-xs opacity-80">${!homeT.paidAt ? 'Таймер не запущен.' : homeDue - now > 0 ? `Осталось ${formatDuration(homeDue - now)} (до ${new Date(homeDue).toLocaleDateString()})` : 'Срок оплаты наступил!'}</p>
+                    <div class="mt-3 flex gap-2">
+                      <button type="button" data-action="pay-timer" data-kind="home" class="nav-morph-btn rounded-xl px-4 py-2 text-xs font-extrabold text-white" style="background:${primaryGrad}">Оплатил</button>
+                      <button type="button" data-action="reset-pay-timer" data-kind="home" class="nav-morph-btn rounded-xl border px-3.5 py-2 text-xs font-semibold" style="background:${subBg};border-color:${subBorder}">Сброс</button>
+                    </div>
+                  </div>
+
+                  <div class="rounded-2xl border p-5 shadow-md" style="background:${cardBg};border-color:${cardBorder}">
+                    <h3 class="text-base font-bold">Лизинг (${leaseT.durationDays || 30} дн.)</h3>
+                    <p class="mt-2 text-xs opacity-80">${!leaseT.paidAt ? 'Таймер не запущен.' : leaseDue - now > 0 ? `Осталось ${formatDuration(leaseDue - now)} (до ${new Date(leaseDue).toLocaleDateString()})` : 'Срок оплаты наступил!'}</p>
+                    <div class="mt-3 flex flex-wrap gap-2">
+                      <select data-bind="leaseDays" class="rounded-xl border px-3 py-1.5 text-xs outline-none" style="background:${inputBg};border-color:${inputBorder};color:${textColor}">
+                        <option value="7" ${Number(leaseT.durationDays) === 7 ? 'selected' : ''}>7 дней</option>
+                        <option value="14" ${Number(leaseT.durationDays) === 14 ? 'selected' : ''}>14 дней</option>
+                        <option value="30" ${Number(leaseT.durationDays || 30) === 30 ? 'selected' : ''}>30 дней</option>
+                      </select>
+                      <button type="button" data-action="pay-timer" data-kind="lease" class="nav-morph-btn rounded-xl px-4 py-2 text-xs font-extrabold text-white" style="background:${primaryGrad}">Оплатил</button>
+                      <button type="button" data-action="reset-pay-timer" data-kind="lease" class="nav-morph-btn rounded-xl border px-3.5 py-2 text-xs font-semibold" style="background:${subBg};border-color:${subBorder}">Сброс</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            `;
+          } else if (activePage === 'skills') {
             pageHtml = `
               <div class="rounded-2xl border p-5 shadow-md" style="background:${cardBg};border-color:${cardBorder}">
                 <div class="flex flex-wrap items-center justify-between gap-2">
-                  <h2 class="text-xl font-bold">Деньги · Активные долги</h2>
-                  <div class="flex gap-2">
-                    <select data-bind="debtSort" class="rounded-xl border px-3 py-2 text-xs outline-none" style="background:${inputBg};border-color:${inputBorder};color:${textColor}">
-                      <option value="person" ${debtSort === 'person' ? 'selected' : ''}>По человеку</option>
-                      <option value="amount" ${debtSort === 'amount' ? 'selected' : ''}>По сумме</option>
-                      <option value="new" ${debtSort === 'new' ? 'selected' : ''}>Сначала новые</option>
-                    </select>
-                    <button type="button" data-action="create-debt" class="nav-morph-btn rounded-xl px-4 py-2 text-xs font-extrabold text-white" style="background:${primaryGrad}">+ Создать запись</button>
-                  </div>
+                  <h2 class="text-xl font-bold">Навыки</h2>
+                  <button type="button" data-action="add-skill" class="nav-morph-btn rounded-xl px-4 py-2 text-xs font-extrabold text-white" style="background:${primaryGrad}">+ Добавить навык</button>
                 </div>
                 <div class="mt-4 space-y-2.5">
                   ${
-                    list.length
-                      ? list
+                    (appData.skills || []).length
+                      ? appData.skills
                           .map(
-                            (d) => `
-                          <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3.5" style="background:${subBg};border-color:${subBorder}">
-                            <div>
-                              <b class="text-sm font-bold">${escapeHtml(d.person)}</b>
-                              <div class="text-xs opacity-75">${escapeHtml(d.role)} · ${formatTime(d.createdAt)}</div>
+                            (s) => `
+                          <div class="rounded-xl border p-3.5" style="background:${subBg};border-color:${subBorder}">
+                            <div class="flex items-center justify-between gap-2">
+                              <div><b>${escapeHtml(s.name)}</b> <span class="text-xs opacity-70">· Ур. ${s.level}</span></div>
+                              <b class="font-mono text-[#ff9a3d]">${s.progress}%</b>
                             </div>
-                            <div class="flex items-center gap-2">
-                              <span class="font-mono text-base font-black text-[#ff9a3d]">${formatMoney(d.remaining)}</span>
-                              <button type="button" data-action="repay-debt" data-id="${d.id}" class="rounded-lg px-3 py-1.5 text-xs font-bold text-white" style="background:${primaryGrad}">Оплата</button>
-                              <button type="button" data-action="delete-debt" data-id="${d.id}" class="rounded-lg border border-[#65333a] bg-[#3b2227] px-2.5 py-1.5 text-xs font-semibold text-[#ff9ba1]">×</button>
+                            <div class="mt-2 h-2 w-full overflow-hidden rounded-full bg-black/25"><div class="h-full rounded-full" style="width:${s.progress}%;background:${primaryGrad}"></div></div>
+                            <div class="mt-2.5 flex gap-2">
+                              <button type="button" data-action="edit-skill" data-id="${s.id}" class="rounded-lg border px-3 py-1 text-xs font-semibold" style="background:${cardBg};border-color:${cardBorder}">Изменить</button>
+                              <button type="button" data-action="delete-skill" data-id="${s.id}" class="rounded-lg border border-[#65333a] bg-[#3b2227] px-2.5 py-1 text-xs font-semibold text-[#ff9ba1]">×</button>
                             </div>
                           </div>
                         `
                           )
                           .join('')
-                      : `<div class="rounded-xl border border-dashed p-6 text-center text-sm opacity-70" style="border-color:${subBorder}">Активных долгов нет.</div>`
+                      : `<div class="rounded-xl border border-dashed p-6 text-center text-sm opacity-70" style="border-color:${subBorder}">Навыки ещё не добавлены.</div>`
                   }
+                </div>
+              </div>
+            `;
+          } else if (activePage === 'achievements') {
+            pageHtml = `
+              <div class="rounded-2xl border p-5 shadow-md" style="background:${cardBg};border-color:${cardBorder}">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <h2 class="text-xl font-bold">Достижения</h2>
+                  <button type="button" data-action="add-ach" class="nav-morph-btn rounded-xl px-4 py-2 text-xs font-extrabold text-white" style="background:${primaryGrad}">+ Добавить достижение</button>
+                </div>
+                <div class="mt-4 space-y-2.5">
+                  ${
+                    (appData.achievements || []).length
+                      ? appData.achievements
+                          .map((a) => {
+                            const pct = Math.min(100, Math.round(((a.progress || 0) / Math.max(1, a.goal || 1)) * 100));
+                            return `
+                              <div class="rounded-xl border p-3.5" style="background:${subBg};border-color:${subBorder}">
+                                <div class="flex items-center justify-between gap-2">
+                                  <b>${escapeHtml(a.name)}</b>
+                                  <span class="font-mono text-xs font-bold text-[#ff9a3d]">${a.progress || 0}/${a.goal || 1} (${pct}%)</span>
+                                </div>
+                                ${a.description ? `<p class="mt-1 text-xs opacity-75">${escapeHtml(a.description)}</p>` : ''}
+                                <div class="mt-2 h-2 w-full overflow-hidden rounded-full bg-black/25"><div class="h-full rounded-full" style="width:${pct}%;background:${primaryGrad}"></div></div>
+                                <div class="mt-2.5 flex gap-2">
+                                  <button type="button" data-action="step-ach" data-id="${a.id}" data-delta="1" class="rounded-lg border px-2.5 py-1 text-xs font-bold" style="background:${cardBg};border-color:${cardBorder}">+1</button>
+                                  <button type="button" data-action="step-ach" data-id="${a.id}" data-delta="-1" class="rounded-lg border px-2.5 py-1 text-xs font-bold" style="background:${cardBg};border-color:${cardBorder}">−1</button>
+                                  <button type="button" data-action="delete-ach" data-id="${a.id}" class="rounded-lg border border-[#65333a] bg-[#3b2227] px-2.5 py-1 text-xs font-semibold text-[#ff9ba1]">×</button>
+                                </div>
+                              </div>
+                            `;
+                          })
+                          .join('')
+                      : `<div class="rounded-xl border border-dashed p-6 text-center text-sm opacity-70" style="border-color:${subBorder}">Достижения ещё не добавлены.</div>`
+                  }
+                </div>
+              </div>
+            `;
+          } else if (activePage === 'house') {
+            pageHtml = `
+              <div class="rounded-2xl border p-5 shadow-md" style="background:${cardBg};border-color:${cardBorder}">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <h2 class="text-xl font-bold">Дом и имущество</h2>
+                  <button type="button" data-action="add-prop" class="nav-morph-btn rounded-xl px-4 py-2 text-xs font-extrabold text-white" style="background:${primaryGrad}">+ Добавить объект</button>
+                </div>
+                <div class="mt-4 space-y-2.5">
+                  ${
+                    (appData.properties || []).length
+                      ? appData.properties
+                          .map(
+                            (p) => `
+                          <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border p-3.5" style="background:${subBg};border-color:${subBorder}">
+                            <div>
+                              <b>${escapeHtml(p.name)}</b>
+                              <div class="text-xs opacity-75">${escapeHtml(p.type)} · Гараж: ${p.garage || 0} мест${p.note ? ` · ${escapeHtml(p.note)}` : ''}</div>
+                            </div>
+                            <button type="button" data-action="delete-prop" data-id="${p.id}" class="rounded-lg border border-[#65333a] bg-[#3b2227] px-2.5 py-1.5 text-xs font-semibold text-[#ff9ba1]">×</button>
+                          </div>
+                        `
+                          )
+                          .join('')
+                      : `<div class="rounded-xl border border-dashed p-6 text-center text-sm opacity-70" style="border-color:${subBorder}">Объекты недвижимости не добавлены.</div>`
+                  }
+                </div>
+              </div>
+            `;
+          } else if (activePage === 'ideas') {
+            pageHtml = `
+              <div class="rounded-2xl border p-5 shadow-md space-y-3" style="background:${cardBg};border-color:${cardBorder}">
+                <h2 class="text-xl font-bold">Личные идеи</h2>
+                <textarea data-bind="ideaDraft" rows="4" placeholder="Запиши идею для улучшения..." class="w-full rounded-xl border p-3 text-sm outline-none" style="background:${inputBg};border-color:${inputBorder};color:${textColor}">${escapeHtml(ideaDraft)}</textarea>
+                <button type="button" data-action="save-idea" class="nav-morph-btn rounded-xl px-4 py-2 text-xs font-extrabold text-white" style="background:${primaryGrad}">Сохранить идею</button>
+                <div class="space-y-2 pt-2">
+                  ${
+                    (appData.ideas || []).length
+                      ? appData.ideas
+                          .map(
+                            (i) => `
+                          <div class="flex items-start justify-between gap-2 rounded-xl border p-3.5" style="background:${subBg};border-color:${subBorder}">
+                            <div>
+                              <p class="text-sm">${escapeHtml(i.body)}</p>
+                              <small class="text-[11px] opacity-65">${formatTime(i.at)}</small>
+                            </div>
+                            <button type="button" data-action="delete-idea" data-id="${i.id}" class="rounded-lg border border-[#65333a] bg-[#3b2227] px-2.5 py-1 text-xs font-semibold text-[#ff9ba1]">×</button>
+                          </div>
+                        `
+                          )
+                          .join('')
+                      : `<div class="rounded-xl border border-dashed p-5 text-center text-xs opacity-70" style="border-color:${subBorder}">Идей пока нет.</div>`
+                  }
+                </div>
+              </div>
+            `;
+          } else if (activePage === 'notifications') {
+            pageHtml = `
+              <div class="rounded-2xl border p-5 shadow-md space-y-3" style="background:${cardBg};border-color:${cardBorder}">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <h2 class="text-xl font-bold">Уведомления</h2>
+                  <button type="button" data-action="read-all-notif" class="nav-morph-btn rounded-xl border px-3.5 py-2 text-xs font-semibold" style="background:${subBg};border-color:${subBorder}">Прочитать все</button>
+                </div>
+                <div class="space-y-2">
+                  ${
+                    (appData.notifications || []).length
+                      ? appData.notifications
+                          .map(
+                            (n) => `
+                          <div class="rounded-xl border p-3.5" style="background:${subBg};border-color:${n.read ? subBorder : '#f97316'}">
+                            <div class="flex items-center justify-between gap-2">
+                              <b class="text-sm">${escapeHtml(n.title)}</b>
+                              <small class="text-xs opacity-65">${formatTime(n.at)}</small>
+                            </div>
+                            <p class="mt-1 text-xs opacity-80">${escapeHtml(n.body)}</p>
+                          </div>
+                        `
+                          )
+                          .join('')
+                      : `<div class="rounded-xl border border-dashed p-6 text-center text-sm opacity-70" style="border-color:${subBorder}">Уведомлений пока нет.</div>`
+                  }
+                </div>
+              </div>
+            `;
+          } else if (activePage === 'character') {
+            const totalMoney = (appData.money?.cash || 0) + (appData.money?.bank || 0);
+            const filteredInv = (appData.inventory || []).filter((i) =>
+              `${i.name} ${i.note || ''}`.toLowerCase().includes(inventorySearch.trim().toLowerCase())
+            );
+            pageHtml = `
+              <div class="space-y-4">
+                <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                  <div class="rounded-2xl border p-4 text-center" style="background:${subBg};border-color:${subBorder}">
+                    <strong class="block text-xl font-black text-[#ff9a3d]">${formatMoney(appData.money?.cash)}</strong>
+                    <span class="text-[11px] uppercase opacity-65">Наличные</span>
+                  </div>
+                  <div class="rounded-2xl border p-4 text-center" style="background:${subBg};border-color:${subBorder}">
+                    <strong class="block text-xl font-black text-[#ff9a3d]">${formatMoney(appData.money?.bank)}</strong>
+                    <span class="text-[11px] uppercase opacity-65">Банк</span>
+                  </div>
+                  <div class="col-span-2 rounded-2xl border p-4 text-center sm:col-span-1" style="background:${subBg};border-color:${subBorder}">
+                    <strong class="block text-xl font-black text-[#ff9a3d]">${formatMoney(totalMoney)}</strong>
+                    <span class="text-[11px] uppercase opacity-65">Всего</span>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+                  <div class="rounded-2xl border p-5 shadow-md space-y-3" style="background:${cardBg};border-color:${cardBorder}">
+                    <h3 class="text-base font-bold">Баланс и операции</h3>
+                    <div class="grid grid-cols-2 gap-2">
+                      <input type="number" data-bind="cashVal" value="${appData.money?.cash || 0}" placeholder="Наличные" class="rounded-xl border px-3 py-2 text-sm outline-none" style="background:${inputBg};border-color:${inputBorder};color:${textColor}" />
+                      <input type="number" data-bind="bankVal" value="${appData.money?.bank || 0}" placeholder="Банк" class="rounded-xl border px-3 py-2 text-sm outline-none" style="background:${inputBg};border-color:${inputBorder};color:${textColor}" />
+                    </div>
+                    <button type="button" data-action="add-money-tx" class="nav-morph-btn rounded-xl px-4 py-2 text-xs font-extrabold text-white" style="background:${primaryGrad}">+ Доход / расход</button>
+                    <div class="space-y-1.5 pt-1">
+                      ${(appData.money?.history || [])
+                        .slice(0, 6)
+                        .map(
+                          (h) => `
+                        <div class="rounded-xl border p-2.5 text-xs" style="background:${subBg};border-color:${subBorder}">
+                          <b>${escapeHtml(h.title)}</b> · ${h.kind === 'income' ? '+' : '−'}${formatMoney(h.amount)} (${escapeHtml(h.account)})
+                        </div>
+                      `
+                        )
+                        .join('')}
+                    </div>
+                  </div>
+
+                  <div class="rounded-2xl border p-5 shadow-md space-y-3" style="background:${cardBg};border-color:${cardBorder}">
+                    <div class="flex items-center justify-between gap-2">
+                      <h3 class="text-base font-bold">Инвентарь</h3>
+                      <button type="button" data-action="add-inv" class="nav-morph-btn rounded-xl px-3.5 py-1.5 text-xs font-extrabold text-white" style="background:${primaryGrad}">+ Предмет</button>
+                    </div>
+                    <input type="text" data-bind="invSearch" value="${escapeHtml(inventorySearch)}" placeholder="Поиск в инвентаре..." class="w-full rounded-xl border px-3 py-2 text-sm outline-none" style="background:${inputBg};border-color:${inputBorder};color:${textColor}" />
+                    <div class="space-y-2">
+                      ${
+                        filteredInv.length
+                          ? filteredInv
+                              .map(
+                                (item) => `
+                              <div class="flex items-center justify-between gap-2 rounded-xl border p-3 text-xs" style="background:${subBg};border-color:${subBorder}">
+                                <div><b>${escapeHtml(item.name)}</b>${item.note ? ` · ${escapeHtml(item.note)}` : ''}</div>
+                                <div class="flex items-center gap-2">
+                                  <span class="font-mono font-bold text-[#ff9a3d]">×${item.qty}</span>
+                                  <button type="button" data-action="delete-inv" data-id="${item.id}" class="rounded-lg border border-[#65333a] bg-[#3b2227] px-2 py-1 text-[#ff9ba1]">×</button>
+                                </div>
+                              </div>
+                            `
+                              )
+                              .join('')
+                          : `<div class="rounded-xl border border-dashed p-4 text-center text-xs opacity-70" style="border-color:${subBorder}">Предметов нет.</div>`
+                      }
+                    </div>
+                  </div>
                 </div>
               </div>
             `;
@@ -1002,10 +1432,211 @@
                           <div class="flex gap-2">
                             <button type="button" data-action="start-timer" data-id="${t.id}" class="rounded-lg px-3 py-1.5 text-xs font-extrabold text-white" style="background:${primaryGrad}">${running ? 'Идёт' : 'Старт'}</button>
                             <button type="button" data-action="reset-timer" data-id="${t.id}" class="rounded-lg border px-3 py-1.5 text-xs font-semibold" style="background:${cardBg};border-color:${cardBorder}">Сброс</button>
+                            <button type="button" data-action="delete-timer" data-id="${t.id}" class="rounded-lg border border-[#65333a] bg-[#3b2227] px-2.5 py-1.5 text-xs font-semibold text-[#ff9ba1]">×</button>
                           </div>
                         </div>
                       `;
                     })
+                    .join('')}
+                </div>
+              </div>
+            `;
+          } else if (activePage === 'guides') {
+            const items = GUIDES_DATA.filter(([title, body]) =>
+              `${title} ${body}`.toLowerCase().includes(guideSearch.trim().toLowerCase())
+            );
+            pageHtml = `
+              <div class="rounded-2xl border p-5 shadow-md space-y-3" style="background:${cardBg};border-color:${cardBorder}">
+                <h2 class="text-xl font-bold">Гайды</h2>
+                <input type="text" data-bind="guideSearch" value="${escapeHtml(guideSearch)}" placeholder="Поиск по гайдам..." class="w-full rounded-xl border px-3.5 py-2 text-sm outline-none" style="background:${inputBg};border-color:${inputBorder};color:${textColor}" />
+                <div class="space-y-3 pt-1">
+                  ${items
+                    .map(([title, body, hint]) => {
+                      const note = (appData.guideNotes || {})[title] || '';
+                      return `
+                        <div class="rounded-2xl border p-4" style="background:${subBg};border-color:${subBorder}">
+                          <h3 class="text-base font-bold text-[#ff9a3d]">${escapeHtml(title)}</h3>
+                          <p class="mt-1 text-sm opacity-85">${escapeHtml(body)}</p>
+                          <small class="mt-1 block text-xs opacity-60">${escapeHtml(hint)}</small>
+                          ${note ? `<pre class="mt-2 whitespace-pre-wrap rounded-xl bg-black/35 p-3 font-mono text-xs">${escapeHtml(note)}</pre>` : ''}
+                          <button type="button" data-action="edit-guide-note" data-title="${escapeHtml(title)}" class="nav-morph-btn mt-3 rounded-xl border px-3 py-1.5 text-xs font-semibold" style="background:${cardBg};border-color:${cardBorder}">${note ? 'Изменить заметку' : 'Добавить заметку'}</button>
+                        </div>
+                      `;
+                    })
+                    .join('')}
+                </div>
+              </div>
+            `;
+          } else if (activePage === 'clubs') {
+            const info = CLUBS_INFO[selectedClub] || CLUBS_INFO.Merryweather;
+            pageHtml = `
+              <div class="rounded-2xl border p-5 shadow-md space-y-4" style="background:${cardBg};border-color:${cardBorder}">
+                <h2 class="text-xl font-bold">Клубы</h2>
+                <div class="flex flex-wrap gap-2">
+                  ${Object.keys(CLUBS_INFO)
+                    .map(
+                      (c) => `
+                    <button type="button" data-action="select-club" data-club="${escapeHtml(c)}" class="nav-morph-btn rounded-xl px-3.5 py-2 text-xs font-bold" style="${selectedClub === c ? `background:${primaryGrad};color:#fff` : `background:${subBg};border:1px solid ${subBorder}`}">${escapeHtml(c)}</button>
+                  `
+                    )
+                    .join('')}
+                </div>
+                <div class="rounded-2xl border p-4 space-y-2.5" style="background:${subBg};border-color:${subBorder}">
+                  <h3 class="text-base font-extrabold text-[#ff9a3d]">${escapeHtml(selectedClub)}</h3>
+                  <p class="text-sm"><b>Описание:</b> ${escapeHtml(info.about)}</p>
+                  <p class="text-sm"><b>Требования:</b> ${escapeHtml(info.requirements)}</p>
+                  <div><b class="text-sm">Задания:</b><pre class="mt-1.5 whitespace-pre-wrap rounded-xl bg-black/35 p-3 font-mono text-xs">${escapeHtml(info.tasks)}</pre></div>
+                  <div><b class="text-sm">Ранги и бонусы:</b><pre class="mt-1.5 whitespace-pre-wrap rounded-xl bg-black/35 p-3 font-mono text-xs">${escapeHtml(info.ranks)}</pre></div>
+                </div>
+              </div>
+            `;
+          } else if (activePage === 'useful') {
+            const list = (appData.useful || []).filter((u) =>
+              `${u.title} ${u.body}`.toLowerCase().includes(usefulSearch.trim().toLowerCase())
+            );
+            pageHtml = `
+              <div class="rounded-2xl border p-5 shadow-md space-y-3" style="background:${cardBg};border-color:${cardBorder}">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <h2 class="text-xl font-bold">Полезное</h2>
+                  <button type="button" data-action="add-useful" class="nav-morph-btn rounded-xl px-4 py-2 text-xs font-extrabold text-white" style="background:${primaryGrad}">+ Добавить запись</button>
+                </div>
+                <input type="text" data-bind="usefulSearch" value="${escapeHtml(usefulSearch)}" placeholder="Поиск по полезному..." class="w-full rounded-xl border px-3.5 py-2 text-sm outline-none" style="background:${inputBg};border-color:${inputBorder};color:${textColor}" />
+                <div class="space-y-2.5 pt-1">
+                  ${
+                    list.length
+                      ? list
+                          .map(
+                            (u) => `
+                          <div class="flex items-start justify-between gap-2 rounded-xl border p-3.5" style="background:${subBg};border-color:${subBorder}">
+                            <div>
+                              <b class="text-sm text-[#ff9a3d]">${escapeHtml(u.title)}</b>
+                              <p class="mt-1 text-xs opacity-80">${escapeHtml(u.body)}</p>
+                            </div>
+                            <button type="button" data-action="delete-useful" data-id="${u.id}" class="rounded-lg border border-[#65333a] bg-[#3b2227] px-2.5 py-1 text-xs font-semibold text-[#ff9ba1]">×</button>
+                          </div>
+                        `
+                          )
+                          .join('')
+                      : `<div class="rounded-xl border border-dashed p-5 text-center text-xs opacity-70" style="border-color:${subBorder}">Записей пока нет.</div>`
+                  }
+                </div>
+              </div>
+            `;
+          } else if (activePage === 'macros') {
+            const list = (appData.macros || []).filter((m) =>
+              `${m.name} ${m.body} ${m.description || ''} ${m.cat || ''}`
+                .toLowerCase()
+                .includes(macroSearch.trim().toLowerCase())
+            );
+            pageHtml = `
+              <div class="rounded-2xl border p-5 shadow-md space-y-3" style="background:${cardBg};border-color:${cardBorder}">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <h2 class="text-xl font-bold">Макросы</h2>
+                  <button type="button" data-action="add-macro" class="nav-morph-btn rounded-xl px-4 py-2 text-xs font-extrabold text-white" style="background:${primaryGrad}">+ Добавить макрос</button>
+                </div>
+                <input type="text" data-bind="macroSearch" value="${escapeHtml(macroSearch)}" placeholder="Поиск макросов..." class="w-full rounded-xl border px-3.5 py-2 text-sm outline-none" style="background:${inputBg};border-color:${inputBorder};color:${textColor}" />
+                <div class="space-y-2.5 pt-1">
+                  ${
+                    list.length
+                      ? list
+                          .map((m) => {
+                            const expanded = Boolean(openMacroDetails[m.id]);
+                            return `
+                              <div class="rounded-xl border p-4" style="background:${subBg};border-color:${subBorder}">
+                                <div class="flex items-center justify-between gap-2">
+                                  <div><b>${escapeHtml(m.name)}</b> <span class="text-xs opacity-65">· ${escapeHtml(m.cat || 'Общее')}</span></div>
+                                  <div class="flex gap-2">
+                                    <button type="button" data-action="copy-macro" data-id="${m.id}" class="rounded-lg border px-3 py-1 text-xs font-bold text-[#ff9a3d]" style="background:${cardBg};border-color:${cardBorder}">Копировать</button>
+                                    <button type="button" data-action="delete-macro" data-id="${m.id}" class="rounded-lg border border-[#65333a] bg-[#3b2227] px-2.5 py-1 text-xs font-semibold text-[#ff9ba1]">×</button>
+                                  </div>
+                                </div>
+                                ${m.description ? `<p class="mt-1 text-xs opacity-75">${escapeHtml(m.description)}</p>` : ''}
+                                <button type="button" data-action="toggle-macro" data-id="${m.id}" class="mt-2 text-xs font-bold opacity-80">${expanded ? 'Скрыть текст' : 'Показать текст'}</button>
+                                ${expanded ? `<pre class="mt-2 whitespace-pre-wrap rounded-xl bg-black/35 p-3 font-mono text-xs">${escapeHtml(m.body)}</pre>` : ''}
+                              </div>
+                            `;
+                          })
+                          .join('')
+                      : `<div class="rounded-xl border border-dashed p-5 text-center text-xs opacity-70" style="border-color:${subBorder}">Макросов пока нет.</div>`
+                  }
+                </div>
+              </div>
+            `;
+          } else if (activePage === 'calculators') {
+            const craftTotal = craftRows.reduce(
+              (s, r) => s + (Number(r.qty) || 0) * (Number(r.price) || 0),
+              0
+            );
+            const perUnit = craftTotal / Math.max(1, Number(craftQty) || 1);
+            const outQty = (Number(spankInput) || 0) * (Number(spankRate) || 0);
+            const rev = outQty * (Number(spankPrice) || 0);
+            const exp = (Number(spankInput) || 0) * (Number(spankCost) || 0);
+            const profit = rev - exp;
+
+            pageHtml = `
+              <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+                <div class="rounded-2xl border p-5 shadow-md space-y-2.5" style="background:${cardBg};border-color:${cardBorder}">
+                  <h3 class="text-base font-bold">Калькулятор крафта</h3>
+                  <input type="text" data-bind="craftName" value="${escapeHtml(craftName)}" placeholder="Предмет" class="w-full rounded-xl border px-3 py-2 text-sm outline-none" style="background:${inputBg};border-color:${inputBorder};color:${textColor}" />
+                  <input type="number" min="1" data-bind="craftQty" value="${craftQty}" placeholder="Количество результата" class="w-full rounded-xl border px-3 py-2 text-sm outline-none" style="background:${inputBg};border-color:${inputBorder};color:${textColor}" />
+                  <div class="space-y-1.5">
+                    ${craftRows
+                      .map(
+                        (r) => `
+                      <div class="flex gap-1.5">
+                        <input type="text" data-craft-id="${r.id}" data-field="name" value="${escapeHtml(r.name)}" class="min-w-0 flex-1 rounded-xl border px-2.5 py-1.5 text-xs outline-none" style="background:${inputBg};border-color:${inputBorder};color:${textColor}" />
+                        <input type="number" data-craft-id="${r.id}" data-field="qty" value="${r.qty}" class="w-20 rounded-xl border px-2.5 py-1.5 text-xs outline-none" style="background:${inputBg};border-color:${inputBorder};color:${textColor}" />
+                        <input type="number" data-craft-id="${r.id}" data-field="price" value="${r.price}" class="w-24 rounded-xl border px-2.5 py-1.5 text-xs outline-none" style="background:${inputBg};border-color:${inputBorder};color:${textColor}" />
+                      </div>
+                    `
+                      )
+                      .join('')}
+                  </div>
+                  <button type="button" data-action="add-craft-row" class="nav-morph-btn rounded-xl border px-3 py-1.5 text-xs font-semibold" style="background:${subBg};border-color:${subBorder}">+ Ресурс</button>
+                  <div class="rounded-xl border p-3 text-xs font-bold text-[#ff9a3d]" style="background:${subBg};border-color:${subBorder}">Себестоимость: $${craftTotal.toLocaleString()} · За 1 шт.: $${perUnit.toFixed(2)}</div>
+                </div>
+
+                <div class="rounded-2xl border p-5 shadow-md space-y-2.5" style="background:${cardBg};border-color:${cardBorder}">
+                  <h3 class="text-base font-bold">Калькулятор производства / SPANK</h3>
+                  <label class="block text-xs opacity-75">Сырьё</label>
+                  <input type="number" data-bind="spankInput" value="${spankInput}" class="w-full rounded-xl border px-3 py-2 text-sm outline-none" style="background:${inputBg};border-color:${inputBorder};color:${textColor}" />
+                  <label class="block text-xs opacity-75">Выход с 1 ед.</label>
+                  <input type="number" step="0.01" data-bind="spankRate" value="${spankRate}" class="w-full rounded-xl border px-3 py-2 text-sm outline-none" style="background:${inputBg};border-color:${inputBorder};color:${textColor}" />
+                  <label class="block text-xs opacity-75">Цена продажи</label>
+                  <input type="number" data-bind="spankPrice" value="${spankPrice}" class="w-full rounded-xl border px-3 py-2 text-sm outline-none" style="background:${inputBg};border-color:${inputBorder};color:${textColor}" />
+                  <label class="block text-xs opacity-75">Цена сырья</label>
+                  <input type="number" data-bind="spankCost" value="${spankCost}" class="w-full rounded-xl border px-3 py-2 text-sm outline-none" style="background:${inputBg};border-color:${inputBorder};color:${textColor}" />
+                  <div class="rounded-xl border p-3 text-xs space-y-1" style="background:${subBg};border-color:${subBorder}">
+                    <div>Выход: <b>${outQty.toLocaleString()}</b></div>
+                    <div>Выручка: <b>$${rev.toLocaleString()}</b></div>
+                    <div>Затраты: <b>$${exp.toLocaleString()}</b></div>
+                    <div>Прибыль: <b style="color:${profit >= 0 ? '#20c879' : '#ed6670'}">$${profit.toLocaleString()}</b></div>
+                  </div>
+                </div>
+              </div>
+            `;
+          } else if (activePage === 'contact') {
+            pageHtml = `
+              <div class="rounded-2xl border p-5 shadow-md space-y-3" style="background:${cardBg};border-color:${cardBorder}">
+                <h2 class="text-xl font-bold">Связь с разработчиком</h2>
+                <select data-bind="ticketType" class="rounded-xl border px-3 py-2 text-sm outline-none" style="background:${inputBg};border-color:${inputBorder};color:${textColor}">
+                  <option value="Вопрос" ${ticketTypeDraft === 'Вопрос' ? 'selected' : ''}>Вопрос</option>
+                  <option value="Сообщить об ошибке" ${ticketTypeDraft === 'Сообщить об ошибке' ? 'selected' : ''}>Сообщить об ошибке</option>
+                  <option value="Предложение" ${ticketTypeDraft === 'Предложение' ? 'selected' : ''}>Предложение</option>
+                </select>
+                <textarea data-bind="ticketText" rows="4" placeholder="Опиши обращение..." class="w-full rounded-xl border p-3 text-sm outline-none" style="background:${inputBg};border-color:${inputBorder};color:${textColor}">${escapeHtml(ticketTextDraft)}</textarea>
+                <button type="button" data-action="send-ticket" class="nav-morph-btn rounded-xl px-4 py-2 text-xs font-extrabold text-white" style="background:${primaryGrad}">Отправить обращение</button>
+                <div class="space-y-2 pt-2">
+                  ${(appData.tickets || [])
+                    .map(
+                      (t) => `
+                    <div class="rounded-xl border p-3.5" style="background:${subBg};border-color:${subBorder}">
+                      <div class="text-xs font-bold text-[#ff9a3d]">${escapeHtml(t.type)} · ${escapeHtml(t.status)}</div>
+                      <p class="mt-1 text-sm">${escapeHtml(t.body)}</p>
+                      <small class="text-[11px] opacity-65">${formatTime(t.at)}</small>
+                    </div>
+                  `
+                    )
                     .join('')}
                 </div>
               </div>
@@ -1026,17 +1657,7 @@
                   <button type="button" data-action="set-theme" data-theme="dark" class="nav-morph-btn rounded-xl px-4 py-2 text-xs font-bold" style="${!isLight ? `background:${primaryGrad};color:#fff` : `background:${subBg};border:1px solid ${subBorder}`}">Тёмная тема</button>
                   <button type="button" data-action="set-theme" data-theme="light" class="nav-morph-btn rounded-xl px-4 py-2 text-xs font-bold" style="${isLight ? `background:${primaryGrad};color:#fff` : `background:${subBg};border:1px solid ${subBorder}`}">Светлая тема</button>
                   <button type="button" data-action="export-json" class="nav-morph-btn rounded-xl border px-4 py-2 text-xs font-semibold" style="background:${subBg};border-color:${subBorder}">Экспорт JSON</button>
-                </div>
-              </div>
-            `;
-          } else {
-            pageHtml = `
-              <div class="rounded-2xl border p-5 shadow-md" style="background:${cardBg};border-color:${cardBorder}">
-                <h2 class="text-xl font-bold">${escapeHtml(NAV_TABS.find((t) => t.id === activePage)?.label || 'Раздел')}</h2>
-                <p class="mt-1 text-sm opacity-75">Профиль: <b>${escapeHtml(appData.nick || 'Гость')}</b> · BP: <b class="text-[#ff9a3d]">${appData.bp || 0}</b></p>
-                <div class="mt-4 flex flex-wrap gap-2">
-                  <button type="button" data-action="go-page" data-page="home" class="nav-morph-btn rounded-xl px-4 py-2 text-xs font-extrabold text-white" style="background:${primaryGrad}">На главную</button>
-                  <button type="button" data-action="go-page" data-page="farm" class="nav-morph-btn rounded-xl border px-4 py-2 text-xs font-semibold" style="background:${subBg};border-color:${subBorder}">К заданиям BP</button>
+                  <button type="button" data-action="reset-bp" class="nav-morph-btn rounded-xl border border-[#65333a] bg-[#3b2227] px-4 py-2 text-xs font-semibold text-[#ff9ba1]">Сбросить BP</button>
                 </div>
               </div>
             `;
@@ -1052,17 +1673,21 @@
 
           const authModalHtml = !isAuthenticated
             ? `
-              <div class="fixed inset-0 z-50 flex items-center justify-center p-4" style="background:rgba(12,5,2,0.90)">
-                <div class="w-full max-w-md rounded-2xl border p-6 shadow-2xl" style="background:${cardBg};border-color:${cardBorder};color:${textColor}">
-                  <div class="flex items-center justify-between">
-                    <div class="flex h-11 w-11 items-center justify-center rounded-2xl text-sm font-black text-white" style="background:${primaryGrad}">5RP</div>
-                    <span class="rounded-full border border-[#9e4716] bg-[#381606] px-3 py-1 text-[11px] font-bold text-[#ffb36b]">Discord OAuth2</span>
+              <div class="fixed inset-0 z-50 flex items-center justify-center p-4" style="background:radial-gradient(circle at 18% 22%, rgba(249, 115, 22, 0.36) 0%, transparent 44%), radial-gradient(circle at 76% 32%, rgba(234, 88, 12, 0.28) 0%, transparent 48%), radial-gradient(circle at 65% 88%, rgba(154, 52, 18, 0.34) 0%, transparent 52%), linear-gradient(155deg, #1a0b04 0%, #110602 58%, #1d0c04 100%)">
+                <div class="w-full max-w-md text-center" style="color:${textColor}">
+                  <div class="text-[11px] font-bold uppercase tracking-[0.28em] text-[#ffab63]">ПОМОЩНИК GTA 5 RP</div>
+                  <h2 class="mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">
+                    <span>5RP-</span><span class="bg-gradient-to-r from-[#ffb36b] via-[#ff8a24] to-[#ea580c] bg-clip-text text-transparent">Wiki</span>
+                  </h2>
+                  <button type="button" data-action="login-dc" class="nav-morph-btn mx-auto mt-6 inline-flex items-center justify-center gap-2.5 rounded-full px-7 py-3 text-sm font-extrabold text-white shadow-lg" style="background:${primaryGrad};box-shadow:0 10px 28px rgba(249,115,22,0.42)" ${authBusy ? 'disabled' : ''}>
+                    <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                      <path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994.021-.041.001-.09-.041-.106a13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.028zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/>
+                    </svg>
+                    <span>${authBusy ? 'Переходим в Discord…' : 'Войти через Discord'}</span>
+                  </button>
+                  <div class="mt-4 text-xs opacity-60">
+                    Входя, вы сохраняете прогресс в своём профиле.
                   </div>
-                  <h2 class="mt-4 text-xl font-extrabold">Вход через Discord</h2>
-                  <p class="mt-2 text-sm opacity-75">Твой прогресс фарма BP, порядок заданий и остальные данные будут сохраняться отдельно в твоём профиле.</p>
-                  <button type="button" data-action="login-dc" class="nav-morph-btn mt-5 w-full rounded-xl py-3 text-sm font-extrabold text-white" style="background:${primaryGrad}" ${authBusy ? 'disabled' : ''}>${authBusy ? 'Переходим в Discord…' : '🎮 Войти через Discord'}</button>
-                  <button type="button" data-action="setup-supabase" class="mt-3 w-full rounded-xl border px-3 py-2.5 text-xs font-bold" style="background:${subBg};border-color:${subBorder}">Настроить Supabase</button>
-                  <p class="mt-3 text-center text-[11px] opacity-55">Для работы входа требуется настроить Discord Provider в Supabase.</p>
                 </div>
               </div>
             `
@@ -1085,6 +1710,14 @@
                               <select data-modal-idx="${idx}" class="w-full rounded-xl border p-2.5 text-sm outline-none" style="background:${inputBg};border-color:${inputBorder};color:${textColor}">
                                 ${(opts || []).map((o) => `<option value="${escapeHtml(o)}" ${val === o ? 'selected' : ''}>${escapeHtml(o)}</option>`).join('')}
                               </select>
+                            </div>
+                          `;
+                        }
+                        if (kind === 'textarea') {
+                          return `
+                            <div>
+                              <label class="mb-1 block text-xs opacity-75">${escapeHtml(label)}</label>
+                              <textarea data-modal-idx="${idx}" rows="3" class="w-full rounded-xl border p-2.5 text-sm outline-none" style="background:${inputBg};border-color:${inputBorder};color:${textColor}">${escapeHtml(val)}</textarea>
                             </div>
                           `;
                         }
@@ -1163,11 +1796,6 @@
         } else if (action === 'scroll-nav') {
           const nav = document.getElementById('htmlNavBar');
           if (nav) nav.scrollBy({ left: Number(btn.dataset.delta) || 200, behavior: 'smooth' });
-        } else if (action === 'open-auth') {
-          isAuthenticated = false;
-          renderApp();
-        } else if (action === 'setup-supabase') {
-          setupSupabase();
         } else if (action === 'login-dc') {
           loginWithDiscord();
         } else if (action === 'logout-dc') {
@@ -1257,6 +1885,25 @@
               showToast('Категория добавлена');
             }
           });
+        } else if (action === 'rename-farm-cat') {
+          const cats = appData.farmCategories || [];
+          if (!cats.length) return;
+          openModal(
+            'Переименовать категорию BP',
+            [
+              ['Категория', 'select', cats[0], cats],
+              ['Новое название', 'text', cats[0]],
+            ],
+            (vals) => {
+              const oldName = vals[0];
+              const nextName = (vals[1] || '').trim();
+              if (!oldName || !nextName || oldName === nextName) return;
+              appData.farmCategories = appData.farmCategories.map((c) => (c === oldName ? nextName : c));
+              appData.tasks = appData.tasks.map((t) => (t.cat === oldName ? { ...t, cat: nextName } : t));
+              saveState();
+              showToast('Категория переименована');
+            }
+          );
         } else if (action === 'sort-farm-layout') {
           appData.farmCategories = [...appData.farmCategories].sort((a, b) => a.localeCompare(b));
           appData.tasks = [...appData.tasks].sort(
@@ -1288,6 +1935,7 @@
               ['Моя роль', 'select', 'Я дал(а) в долг', ['Я дал(а) в долг', 'Я взял(а) в долг']],
               ['Контрагент', 'text', ''],
               ['Сумма ($)', 'number', '5000'],
+              ['Срок (необязательно)', 'date', ''],
             ],
             (vals) => {
               const person = (vals[1] || '').trim();
@@ -1299,6 +1947,7 @@
                 person,
                 amount,
                 remaining: amount,
+                due: vals[3] || '',
                 createdAt: Date.now(),
                 closedAt: 0,
               });
@@ -1310,13 +1959,325 @@
         } else if (action === 'repay-debt') {
           const item = appData.debts.find((d) => d.id === btn.dataset.id);
           if (!item) return;
+          openModal('Погашение долга', [['Сумма оплаты ($)', 'number', String(item.remaining)]], (vals) => {
+            const paid = Math.min(item.remaining, Math.max(0, Number(vals[0]) || 0));
+            if (!paid) return;
+            const nextRem = item.remaining - paid;
+            item.remaining = nextRem;
+            if (nextRem <= 0) item.closedAt = Date.now();
+            appData.debtHistory.unshift({
+              id: uid(),
+              person: item.person,
+              action: nextRem <= 0 ? 'Долг погашен' : 'Частичное погашение',
+              amount: paid,
+              at: Date.now(),
+            });
+            saveState();
+            showToast('Оплата записана');
+          });
+        } else if (action === 'close-debt') {
+          const item = appData.debts.find((d) => d.id === btn.dataset.id);
+          if (!item) return;
           item.closedAt = Date.now();
-          item.remaining = 0;
+          appData.debtHistory.unshift({
+            id: uid(),
+            person: item.person,
+            action: 'Запись закрыта',
+            amount: item.remaining,
+            at: Date.now(),
+          });
           saveState();
           renderApp();
-          showToast('Долг закрыт');
         } else if (action === 'delete-debt') {
           appData.debts = appData.debts.filter((d) => d.id !== btn.dataset.id);
+          saveState();
+          renderApp();
+        } else if (action === 'create-clothes') {
+          openModal(
+            'Новая запись · Одежда',
+            [
+              ['Роль', 'select', 'Я отдал(а) одежду', ['Я отдал(а) одежду', 'Я получил(а) одежду']],
+              ['Игрок', 'text', ''],
+              ['Предмет одежды', 'text', ''],
+              ['Пол', 'select', 'Не указан', ['Не указан', 'Мужской', 'Женский']],
+              ['Цвет', 'text', ''],
+              ['Комментарий', 'textarea', ''],
+            ],
+            (vals) => {
+              const item = (vals[2] || '').trim();
+              if (!item) return;
+              appData.clothingRecords.unshift({
+                id: uid(),
+                role: vals[0],
+                person: (vals[1] || '').trim() || 'Без имени',
+                item,
+                gender: vals[3],
+                color: vals[4] || '',
+                comment: vals[5] || '',
+                createdAt: Date.now(),
+                closedAt: 0,
+              });
+              saveState();
+              showToast('Запись об одежде добавлена');
+            }
+          );
+        } else if (action === 'return-clothes') {
+          const rec = appData.clothingRecords.find((c) => c.id === btn.dataset.id);
+          if (!rec) return;
+          rec.closedAt = Date.now();
+          appData.clothingHistory.unshift({
+            id: uid(),
+            item: rec.item,
+            person: rec.person,
+            action: 'Возврат одежды',
+            at: Date.now(),
+          });
+          saveState();
+          renderApp();
+        } else if (action === 'delete-clothes') {
+          appData.clothingRecords = appData.clothingRecords.filter((c) => c.id !== btn.dataset.id);
+          saveState();
+          renderApp();
+        } else if (action === 'set-key-view') {
+          keyView = btn.dataset.view || 'issued';
+          renderApp();
+        } else if (action === 'manage-twinks') {
+          openModal(
+            `Твинки (${(appData.twinks || []).map((t) => t.nick).join(', ') || 'пусто'})`,
+            [['Добавить ник твинка', 'text', '']],
+            (vals) => {
+              const nick = (vals[0] || '').trim();
+              if (!nick) return;
+              appData.twinks.push({ id: uid(), nick });
+              saveState();
+              showToast('Твинк добавлен');
+            }
+          );
+        } else if (action === 'add-car') {
+          openModal(
+            'Добавить автомобиль',
+            [
+              ['Модель', 'text', ''],
+              ['Номер', 'text', ''],
+              ['Цвет', 'text', ''],
+              ['Заметка', 'text', ''],
+            ],
+            (vals) => {
+              const name = (vals[0] || '').trim();
+              if (!name) return;
+              appData.cars.push({ id: uid(), name, plate: vals[1] || '', color: vals[2] || '', note: vals[3] || '' });
+              keyView = 'cars';
+              saveState();
+              showToast('Авто добавлено');
+            }
+          );
+        } else if (action === 'delete-car') {
+          appData.cars = appData.cars.filter((c) => c.id !== btn.dataset.id);
+          saveState();
+          renderApp();
+        } else if (action === 'add-key-record') {
+          openModal(
+            'Запись о ключах',
+            [
+              ['Направление', 'select', 'Выдал(а) ключи', ['Выдал(а) ключи', 'Получил(а) ключи']],
+              ['Игрок', 'text', ''],
+              ['Автомобиль', 'text', appData.cars[0]?.name || ''],
+              ['Номер', 'text', ''],
+            ],
+            (vals) => {
+              const car = (vals[2] || '').trim();
+              if (!car) return;
+              appData.keyRecords.unshift({
+                id: uid(),
+                direction: String(vals[0] || '').startsWith('Выдал') ? 'issued' : 'mine',
+                person: (vals[1] || '').trim() || 'Без имени',
+                car,
+                plate: vals[3] || '',
+                createdAt: Date.now(),
+                closedAt: 0,
+              });
+              saveState();
+              showToast('Запись добавлена');
+            }
+          );
+        } else if (action === 'close-key') {
+          const rec = appData.keyRecords.find((k) => k.id === btn.dataset.id);
+          if (rec) rec.closedAt = Date.now();
+          saveState();
+          renderApp();
+        } else if (action === 'delete-key') {
+          appData.keyRecords = appData.keyRecords.filter((k) => k.id !== btn.dataset.id);
+          saveState();
+          renderApp();
+        } else if (action === 'pay-timer') {
+          const kind = btn.dataset.kind;
+          const days = kind === 'home' ? (appData.paymentVip ? 31 : 7) : Number(appData.paymentTimers.lease?.durationDays) || 30;
+          appData.paymentTimers[kind] = { paidAt: Date.now(), durationDays: days, notified: false };
+          saveState();
+          renderApp();
+          showToast('Оплата отмечена');
+        } else if (action === 'reset-pay-timer') {
+          const kind = btn.dataset.kind;
+          appData.paymentTimers[kind] = { ...appData.paymentTimers[kind], paidAt: 0, notified: false };
+          saveState();
+          renderApp();
+        } else if (action === 'add-skill') {
+          openModal(
+            'Новый навык',
+            [
+              ['Название', 'text', ''],
+              ['Уровень', 'number', '1'],
+              ['Прогресс (%)', 'number', '0'],
+            ],
+            (vals) => {
+              const name = (vals[0] || '').trim();
+              if (!name) return;
+              appData.skills.push({
+                id: uid(),
+                name,
+                level: Math.max(1, Number(vals[1]) || 1),
+                progress: Math.max(0, Math.min(100, Number(vals[2]) || 0)),
+              });
+              saveState();
+              showToast('Навык добавлен');
+            }
+          );
+        } else if (action === 'edit-skill') {
+          const s = appData.skills.find((x) => x.id === btn.dataset.id);
+          if (!s) return;
+          openModal(
+            'Изменить навык',
+            [
+              ['Название', 'text', s.name],
+              ['Уровень', 'number', String(s.level)],
+              ['Прогресс (%)', 'number', String(s.progress)],
+            ],
+            (vals) => {
+              s.name = (vals[0] || '').trim() || s.name;
+              s.level = Math.max(1, Number(vals[1]) || 1);
+              s.progress = Math.max(0, Math.min(100, Number(vals[2]) || 0));
+              saveState();
+              showToast('Навык сохранён');
+            }
+          );
+        } else if (action === 'delete-skill') {
+          appData.skills = appData.skills.filter((x) => x.id !== btn.dataset.id);
+          saveState();
+          renderApp();
+        } else if (action === 'add-ach') {
+          openModal(
+            'Новое достижение',
+            [
+              ['Название', 'text', ''],
+              ['Описание', 'text', ''],
+              ['Цель', 'number', '1'],
+              ['Прогресс', 'number', '0'],
+            ],
+            (vals) => {
+              const name = (vals[0] || '').trim();
+              if (!name) return;
+              const goal = Math.max(1, Number(vals[2]) || 1);
+              appData.achievements.push({
+                id: uid(),
+                name,
+                description: vals[1] || '',
+                goal,
+                progress: Math.max(0, Math.min(goal, Number(vals[3]) || 0)),
+              });
+              saveState();
+              showToast('Достижение добавлено');
+            }
+          );
+        } else if (action === 'step-ach') {
+          const a = appData.achievements.find((x) => x.id === btn.dataset.id);
+          if (!a) return;
+          a.progress = Math.max(0, Math.min(a.goal || 1, (a.progress || 0) + (Number(btn.dataset.delta) || 0)));
+          saveState();
+          renderApp();
+        } else if (action === 'delete-ach') {
+          appData.achievements = appData.achievements.filter((x) => x.id !== btn.dataset.id);
+          saveState();
+          renderApp();
+        } else if (action === 'add-prop') {
+          openModal(
+            'Новый объект',
+            [
+              ['Название / адрес', 'text', ''],
+              ['Тип', 'select', 'Дом', ['Дом', 'Квартира', 'Гараж']],
+              ['Гараж (мест)', 'number', '0'],
+              ['Заметка', 'text', ''],
+            ],
+            (vals) => {
+              const name = (vals[0] || '').trim();
+              if (!name) return;
+              appData.properties.push({ id: uid(), name, type: vals[1] || 'Дом', garage: Number(vals[2]) || 0, note: vals[3] || '' });
+              saveState();
+              showToast('Объект добавлен');
+            }
+          );
+        } else if (action === 'delete-prop') {
+          appData.properties = appData.properties.filter((x) => x.id !== btn.dataset.id);
+          saveState();
+          renderApp();
+        } else if (action === 'save-idea') {
+          if (!ideaDraft.trim()) return;
+          appData.ideas.unshift({ id: uid(), body: ideaDraft.trim(), at: Date.now() });
+          ideaDraft = '';
+          saveState();
+          renderApp();
+          showToast('Идея сохранена');
+        } else if (action === 'delete-idea') {
+          appData.ideas = appData.ideas.filter((x) => x.id !== btn.dataset.id);
+          saveState();
+          renderApp();
+        } else if (action === 'read-all-notif') {
+          appData.notifications = (appData.notifications || []).map((n) => ({ ...n, read: true }));
+          saveState();
+          renderApp();
+        } else if (action === 'add-money-tx') {
+          openModal(
+            'Операция по балансу',
+            [
+              ['Название', 'text', ''],
+              ['Тип', 'select', 'Доход', ['Доход', 'Расход']],
+              ['Сумма ($)', 'number', '100'],
+              ['Счёт', 'select', 'Наличные', ['Наличные', 'Банк']],
+            ],
+            (vals) => {
+              const amount = Math.max(0, Number(vals[2]) || 0);
+              const isInc = vals[1] === 'Доход';
+              const field = vals[3] === 'Банк' ? 'bank' : 'cash';
+              appData.money[field] = Math.max(0, (appData.money[field] || 0) + (isInc ? amount : -amount));
+              appData.money.history.unshift({
+                id: uid(),
+                title: (vals[0] || '').trim() || 'Операция',
+                kind: isInc ? 'income' : 'expense',
+                amount,
+                account: vals[3] || 'Наличные',
+                at: Date.now(),
+              });
+              saveState();
+              showToast('Операция записана');
+            }
+          );
+        } else if (action === 'add-inv') {
+          openModal(
+            'Новый предмет',
+            [
+              ['Название', 'text', ''],
+              ['Количество', 'number', '1'],
+              ['Заметка', 'text', ''],
+            ],
+            (vals) => {
+              const name = (vals[0] || '').trim();
+              if (!name) return;
+              appData.inventory.push({ id: uid(), name, qty: Math.max(1, Number(vals[1]) || 1), note: vals[2] || '' });
+              saveState();
+              showToast('Предмет добавлен');
+            }
+          );
+        } else if (action === 'delete-inv') {
+          appData.inventory = appData.inventory.filter((x) => x.id !== btn.dataset.id);
           saveState();
           renderApp();
         } else if (action === 'add-timer') {
@@ -1349,6 +2310,84 @@
             saveState();
             renderApp();
           }
+        } else if (action === 'delete-timer') {
+          appData.timers = appData.timers.filter((x) => x.id !== btn.dataset.id);
+          saveState();
+          renderApp();
+        } else if (action === 'edit-guide-note') {
+          const title = btn.dataset.title || '';
+          openModal(
+            `Заметка: ${title}`,
+            [['Текст заметки', 'textarea', (appData.guideNotes || {})[title] || '']],
+            (vals) => {
+              appData.guideNotes[title] = vals[0] || '';
+              saveState();
+              showToast('Заметка сохранена');
+            }
+          );
+        } else if (action === 'select-club') {
+          selectedClub = btn.dataset.club || 'Merryweather';
+          renderApp();
+        } else if (action === 'add-useful') {
+          openModal(
+            'Новая запись',
+            [
+              ['Название', 'text', ''],
+              ['Ссылка или заметка', 'textarea', ''],
+            ],
+            (vals) => {
+              const title = (vals[0] || '').trim();
+              if (!title) return;
+              appData.useful.push({ id: uid(), title, body: vals[1] || '' });
+              saveState();
+              showToast('Запись добавлена');
+            }
+          );
+        } else if (action === 'delete-useful') {
+          appData.useful = appData.useful.filter((x) => x.id !== btn.dataset.id);
+          saveState();
+          renderApp();
+        } else if (action === 'add-macro') {
+          openModal(
+            'Новый макрос',
+            [
+              ['Название', 'text', ''],
+              ['Текст / код', 'textarea', ''],
+              ['Описание', 'text', ''],
+              ['Категория', 'text', 'Общее'],
+            ],
+            (vals) => {
+              const name = (vals[0] || '').trim();
+              if (!name) return;
+              appData.macros.push({ id: uid(), name, body: vals[1] || '', description: vals[2] || '', cat: vals[3] || 'Общее' });
+              saveState();
+              showToast('Макрос добавлен');
+            }
+          );
+        } else if (action === 'toggle-macro') {
+          const id = btn.dataset.id;
+          openMacroDetails[id] = !openMacroDetails[id];
+          renderApp();
+        } else if (action === 'copy-macro') {
+          const m = appData.macros.find((x) => x.id === btn.dataset.id);
+          if (m && navigator.clipboard) {
+            navigator.clipboard.writeText(m.body || '').catch(() => {});
+            showToast('Макрос скопирован');
+          }
+        } else if (action === 'delete-macro') {
+          appData.macros = appData.macros.filter((x) => x.id !== btn.dataset.id);
+          saveState();
+          renderApp();
+        } else if (action === 'add-craft-row') {
+          craftRows.push({ id: uid(), name: `Ресурс ${craftRows.length + 1}`, qty: 1, price: 0 });
+          renderApp();
+        } else if (action === 'send-ticket') {
+          if (!ticketTextDraft.trim()) return;
+          appData.tickets.unshift({ id: uid(), type: ticketTypeDraft, body: ticketTextDraft.trim(), status: 'Новое', at: Date.now() });
+          ticketTextDraft = '';
+          saveState();
+          renderApp();
+          showToast('Обращение отправлено');
         } else if (action === 'set-theme') {
           appData.theme = btn.dataset.theme === 'light' ? 'light' : 'dark';
           saveState();
@@ -1363,9 +2402,15 @@
             a.click();
             URL.revokeObjectURL(url);
             showToast('Резервная копия сохранена');
-          } catch (err) {
+          } catch (_) {
             showToast('Экспорт недоступен');
           }
+        } else if (action === 'reset-bp') {
+          appData.bp = 0;
+          appData.tasks = appData.tasks.map((t) => ({ ...t, done: false, count: 0, awardedBP: 0 }));
+          saveState();
+          renderApp();
+          showToast('Прогресс BP сброшен');
         } else if (action === 'close-modal') {
           closeModal();
         } else if (action === 'save-modal') {
@@ -1385,6 +2430,14 @@
           modalState.values[Number(el.dataset.modalIdx)] = el.value;
           return;
         }
+        if (el.dataset.craftId) {
+          const row = craftRows.find((r) => r.id === el.dataset.craftId);
+          if (row) {
+            row[el.dataset.field] = el.dataset.field === 'name' ? el.value : Math.max(0, Number(el.value) || 0);
+            renderApp();
+          }
+          return;
+        }
         const bind = el.dataset.bind;
         if (bind === 'taskSearch') {
           taskSearch = el.value;
@@ -1398,8 +2451,45 @@
         } else if (bind === 'profileMeta') {
           appData.profileMeta = el.value;
           saveState();
-        } else if (bind === 'discordNickInput') {
-          discordNickInput = el.value;
+        } else if (bind === 'cashVal') {
+          appData.money.cash = Math.max(0, Number(el.value) || 0);
+          saveState();
+        } else if (bind === 'bankVal') {
+          appData.money.bank = Math.max(0, Number(el.value) || 0);
+          saveState();
+        } else if (bind === 'invSearch') {
+          inventorySearch = el.value;
+          renderApp();
+        } else if (bind === 'guideSearch') {
+          guideSearch = el.value;
+          renderApp();
+        } else if (bind === 'usefulSearch') {
+          usefulSearch = el.value;
+          renderApp();
+        } else if (bind === 'macroSearch') {
+          macroSearch = el.value;
+          renderApp();
+        } else if (bind === 'ideaDraft') {
+          ideaDraft = el.value;
+        } else if (bind === 'ticketText') {
+          ticketTextDraft = el.value;
+        } else if (bind === 'craftName') {
+          craftName = el.value;
+        } else if (bind === 'craftQty') {
+          craftQty = Math.max(1, Number(el.value) || 1);
+          renderApp();
+        } else if (bind === 'spankInput') {
+          spankInput = el.value;
+          renderApp();
+        } else if (bind === 'spankRate') {
+          spankRate = el.value;
+          renderApp();
+        } else if (bind === 'spankPrice') {
+          spankPrice = el.value;
+          renderApp();
+        } else if (bind === 'spankCost') {
+          spankCost = el.value;
+          renderApp();
         }
       });
 
@@ -1416,6 +2506,19 @@
         } else if (bind === 'debtSort') {
           debtSort = el.value;
           renderApp();
+        } else if (bind === 'clothesSort') {
+          clothesSort = el.value;
+          renderApp();
+        } else if (bind === 'paymentVip') {
+          appData.paymentVip = Boolean(el.checked);
+          saveState();
+          renderApp();
+        } else if (bind === 'leaseDays') {
+          appData.paymentTimers.lease.durationDays = Math.max(1, Number(el.value) || 30);
+          saveState();
+          renderApp();
+        } else if (bind === 'ticketType') {
+          ticketTypeDraft = el.value;
         }
       });
 
@@ -1458,7 +2561,10 @@
       });
 
       window.setInterval(() => {
-        if (activePage === 'timers' && (appData.timers || []).some((t) => (t.end || 0) > Date.now())) {
+        if (
+          (activePage === 'timers' || activePage === 'payments') &&
+          (appData.timers || []).some((t) => (t.end || 0) > Date.now())
+        ) {
           renderApp();
         }
       }, 1000);
