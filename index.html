@@ -1,0 +1,1479 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>5RP-Wiki — Игровой центр GTA 5 RP</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      color-scheme: dark;
+    }
+    html[data-theme="light"] {
+      color-scheme: light;
+    }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+      margin: 0;
+      overflow-x: hidden;
+    }
+    .no-scrollbar-nav::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar-nav {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    .nav-morph-btn {
+      border-radius: 12px;
+      transition:
+        border-radius 220ms cubic-bezier(0.22, 1, 0.36, 1),
+        transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+        background-color 180ms ease,
+        color 180ms ease,
+        box-shadow 200ms ease;
+    }
+    .nav-morph-btn:hover {
+      border-radius: 18px 8px 18px 8px;
+      transform: translateY(-1.5px) scale(1.03);
+    }
+    .nav-morph-btn:active {
+      border-radius: 9999px;
+      transform: scale(0.95);
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    (function () {
+      // Initial BP farm tasks organized by GTA 5 RP categories
+      const INITIAL_TASKS_DATA = [
+        [
+          'Лёгкие',
+          [
+            ['3 часа в онлайне', 2, 4, 3],
+            ['Нули в казино', 2, 4, 1],
+            ['Заказ материалов для бизнеса вручную', 1, 2, 1],
+            ['20 подходов в тренажёрном зале', 1, 2, 20],
+            ['Успешная тренировка в тире', 1, 2, 1],
+            ['Арендовать киностудию', 2, 4, 1],
+            ['Купить лотерейный билет', 1, 2, 1],
+            ['Дважды оплатить смену внешности у хирурга EMS', 2, 4, 2],
+            ['Добавить 5 видео в кинотеатре', 1, 2, 5],
+            ['Посетить любой сайт в браузере', 1, 2, 1],
+            ['Зайти в любой канал в Brawl', 1, 2, 1],
+            ['Поставить лайк анкете в Match', 1, 2, 1],
+            ['Прокрутить серебряный или золотой кейс за DP', 10, 20, 1],
+            ['Ставка в межсерверном колесе удачи', 3, 6, 1],
+            ['Проехать 1 станцию на метро', 2, 4, 1],
+            ['Починить деталь в автосервисе', 1, 2, 1],
+            ['Сделать платёж по лизингу', 1, 2, 1],
+          ],
+        ],
+        [
+          'Работа',
+          [
+            ['25 действий на стройке', 2, 4, 25],
+            ['25 действий в порту', 2, 4, 25],
+            ['25 действий в шахте', 2, 4, 25],
+            ['10 посылок на почте', 1, 2, 10],
+            ['10 действий на ферме', 1, 2, 10],
+            ['Потушить 25 огоньков пожарным', 1, 2, 25],
+            ['3 заказа дальнобойщиком', 2, 4, 3],
+            ['2 круга на маршруте автобусника', 2, 4, 2],
+            ['Посадить траву в теплице', 4, 8, 1],
+            ['Запустить переработку обезболивающих', 4, 8, 1],
+          ],
+        ],
+        [
+          'Хобби',
+          [
+            ['Выкопать 1 сокровище', 1, 2, 1],
+            ['Снять 100% шкуру с 5 животных', 2, 4, 5],
+            ['Поймать золотую рыбку', 10, 10, 1],
+            ['Кинуть мяч питомцу 15 раз', 2, 4, 15],
+            ['15 выполненных питомцем команд', 2, 4, 15],
+            ['Поймать 20 рыб', 4, 8, 20],
+            ['Выполнить 2 квеста клубов', 4, 8, 2],
+            ['Забросить 2 мяча в баскетболе', 1, 2, 2],
+            ['Забить 2 гола в футболе', 1, 2, 2],
+            ['Победить в дартс', 1, 2, 1],
+            ['Поиграть 1 минуту в волейбол', 1, 2, 1],
+            ['Поиграть 1 минуту в настольный теннис', 1, 2, 1],
+            ['Поиграть 1 минуту в большой теннис', 1, 2, 1],
+          ],
+        ],
+        [
+          'Парные',
+          [
+            ['Сыграть в мафию в казино', 3, 6, 1],
+            ['Победить в армрестлинге', 1, 2, 1],
+            ['Выиграть 5 игр в тренировочном комплексе со ставкой от $100', 1, 2, 5],
+            ['Выиграть 3 игры на арене со ставкой от $100', 1, 2, 3],
+            ['Выиграть гонку в картинге', 1, 2, 1],
+            ['Проехать уличную гонку со ставкой от $1000', 1, 2, 1],
+            ['3 победы в Дэнс Баттлах', 2, 4, 3],
+          ],
+        ],
+        [
+          'Фракционные',
+          [
+            ['Закрасить 7 граффити', 1, 2, 7],
+            ['Сдать 5 контрабанды', 2, 4, 5],
+            ['Участие в каптах / бизварах', 1, 2, 1],
+            ['Сдать Хаммер с ВЗХ', 3, 6, 1],
+            ['Выдать 5 медкарт в EMS', 2, 4, 5],
+            ['Закрыть 15 вызовов в EMS', 2, 4, 15],
+            ['Отредактировать 40 объявлений в WN', 2, 4, 40],
+            ['Взломать 15 замков на ограбах домов или автоугонах', 2, 4, 15],
+            ['Закрыть 5 кодов в силовых структурах', 2, 4, 5],
+            ['Поставить на учёт 2 автомобиля (LSPD)', 1, 2, 2],
+            ['Произвести 1 арест в КПЗ', 1, 2, 1],
+            ['Выкупить 2 человек из КПЗ', 2, 4, 2],
+            ['Принять участие в 2 аирдропах', 4, 8, 2],
+          ],
+        ],
+      ];
+
+      const TIMER_PRESETS = [
+        ['Почта', 600000],
+        ['Организация', 7200000],
+        ['Автоугон', 5400000],
+        ['Сутенёрка', 5400000],
+        ['Контрабанда', 300000],
+        ['Автобус', 5000],
+        ['Задание клуба', 7200000],
+        ['Тир', 5400000],
+        ['Швейка (Деморган)', 0],
+      ];
+
+      const GUIDES_DATA = [
+        ['Реанимация', 'Содержимое не предоставлено.', 'Добавить информацию'],
+        ['Таро', 'Содержимое не предоставлено.', 'Добавить информацию'],
+        ['Кулинария', 'Содержимое не предоставлено.', 'Добавить информацию'],
+        ['Алкоголь', 'Содержимое не предоставлено.', 'Добавить информацию'],
+        ['Шар судьбы', 'Содержимое не предоставлено.', 'Добавить информацию'],
+        ['Питомцы', 'Содержимое не предоставлено.', 'Добавить информацию'],
+        [
+          'Износ транспорта',
+          'Двигатель — 100 000 км; тормоза — 20 000 км; покрышки — 20 000 км; топливо — 20 000 км; выхлоп — 10 000 км; кузов — 100 000 км; аккумулятор — 10 000 км; подвеска — 20 000 км; зажигание — 20 000 км; трансмиссия — 50 000 км.',
+          'Проверить таблицу цен',
+        ],
+        [
+          'Расширение гаража',
+          'Для домов расширение возможно только при базовом гараже от 2 мест; дома с 1 местом расширить нельзя.',
+          'Перенести таблицы цен',
+        ],
+        [
+          'Шансы на семена',
+          'Шансы семян для разных активностей и бонусы клуба Rednecks и питомцев.',
+          'Перенести таблицу',
+        ],
+      ];
+
+      const CLUBS_INFO = {
+        Merryweather: {
+          about: 'Добавить описание клуба',
+          requirements: 'Добавить требования для вступления',
+          tasks: 'Добавить задания клуба',
+          ranks: 'Добавить ранги и бонусы',
+        },
+        Rednecks: {
+          about: 'Добавить описание клуба',
+          requirements: 'Добавить требования для вступления',
+          tasks: 'Добавить задания клуба',
+          ranks: 'Бонусы клуба Rednecks к шансам на семена.',
+        },
+        'Car Meet': {
+          about: 'Автоклуб для любителей авто, дрифта и тех, кто часто делает ставки на аукционах и контейнерах.',
+          requirements: 'Для вступления необходим 10 уровень персонажа.',
+          tasks: [
+            'Бросить вызов — финишировать в гонке на 4 участника автоклуба длиной более 10 км.',
+            'По прямой скучно — набрать суммарно 100 000 дрифта с включённым счётчиком на полигоне автоклуба.',
+            'Очумелые ручки — привезти ремкомплект, купив его в указанном магазине 24/7.',
+            'Чистый путь — сделать в EMS чистый тест на наркозависимость и алкогольное опьянение.',
+            'Гонщик-испытатель — взять тестовый автомобиль и финишировать в любой гонке.',
+            'Начинающий гонщик — финишировать в гонке на радиоуправляемых машинках в Maze Bank Arena.',
+          ].join('\n'),
+          ranks:
+            'Ранг 2: максимальный навык управления автомобилем и автоматические ремни безопасности. Ранг 3: эксклюзивная одежда автоклуба и настройка переключения стабилизации. Ранг 4: скидка 50% на эвакуацию транспорта и доставка личного авто раз в час. Ранг 5: скидка 20% на услуги автомастерской Палето-Бэй, скидка 50% на комиссию аукциона машин и контейнеров, доступ к автосалону автомобилей для дрифта.',
+        },
+        Epsilon: {
+          about: 'Добавить описание клуба',
+          requirements: 'Добавить требования для вступления',
+          tasks: 'Добавить задания клуба',
+          ranks: 'Добавить ранги и бонусы',
+        },
+      };
+
+      const NAV_TABS = [
+        { id: 'home', label: 'Главная' },
+        { id: 'debts', label: 'Деньги' },
+        { id: 'clothes', label: 'Одежда' },
+        { id: 'keys', label: 'Ключи' },
+        { id: 'payments', label: 'Таймеры оплат' },
+        { id: 'farm', label: 'Фарм BP' },
+        { id: 'skills', label: 'Навыки' },
+        { id: 'achievements', label: 'Достижения' },
+        { id: 'house', label: 'Дом' },
+        { id: 'ideas', label: 'Идеи' },
+        { id: 'notifications', label: 'Уведомления' },
+        { id: 'character', label: 'Персонаж' },
+        { id: 'timers', label: 'Таймеры' },
+        { id: 'guides', label: 'Гайды' },
+        { id: 'clubs', label: 'Клубы' },
+        { id: 'useful', label: 'Полезное' },
+        { id: 'macros', label: 'Макросы' },
+        { id: 'calculators', label: 'Калькуляторы' },
+        { id: 'contact', label: 'Разработчик' },
+        { id: 'settings', label: 'Настройки' },
+      ];
+
+      const DISCORD_APP_PROFILES = [
+        {
+          id: 'discord_app_matthew',
+          tag: 'Matthew Gigabyte',
+          handle: '@matthew.gigabyte',
+          serverTag: 'Antwoord FamQ • GTA 5 RP',
+          badge: 'DC App',
+        },
+        {
+          id: 'discord_app_twink_1',
+          tag: 'Matthew Twink',
+          handle: '@matthew.twink',
+          serverTag: 'GTA 5 RP • Твинк',
+          badge: 'DC App',
+        },
+        {
+          id: 'discord_app_guest',
+          tag: 'Игрок 5RP',
+          handle: '@player.5rp',
+          serverTag: 'Локальный профиль',
+          badge: 'DC App',
+        },
+      ];
+
+      const STORAGE_KEY_BASE = '5rp_wiki_html_v1';
+      const LAST_PROFILE_KEY = '5rp_wiki_last_profile_html_v1';
+
+      function uid() {
+        if (window.crypto && window.crypto.randomUUID) {
+          return window.crypto.randomUUID();
+        }
+        return `${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+      }
+
+      function dayStamp() {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      }
+
+      function formatDuration(ms) {
+        const s = Math.max(0, Math.ceil(ms / 1000));
+        const h = Math.floor(s / 3600);
+        const m = Math.floor((s % 3600) / 60);
+        const ss = s % 60;
+        return [h, m, ss].map((n) => String(n).padStart(2, '0')).join(':');
+      }
+
+      function formatMoney(n) {
+        return '$' + Math.round(Number(n) || 0).toLocaleString('en-US');
+      }
+
+      function formatTime(ts) {
+        return new Date(ts || Date.now()).toLocaleString();
+      }
+
+      function isWithin30Days(ts) {
+        return Date.now() - (Number(ts) || 0) <= 30 * 86400000;
+      }
+
+      function simpleProfileId(text) {
+        let hash = 2166136261;
+        const str = String(text || '').trim().toLowerCase();
+        for (let i = 0; i < str.length; i++) {
+          hash ^= str.charCodeAt(i);
+          hash = Math.imul(hash, 16777619);
+        }
+        return (hash >>> 0).toString(36);
+      }
+
+      function escapeHtml(value) {
+        return String(value ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function buildDefaultTasks() {
+        const list = [];
+        INITIAL_TASKS_DATA.forEach(([cat, items]) => {
+          items.forEach(([name, low, high, target]) => {
+            list.push({
+              id: uid(),
+              cat,
+              name,
+              low,
+              high,
+              target,
+              count: 0,
+              done: false,
+              awardedBP: 0,
+              custom: false,
+            });
+          });
+        });
+        return list;
+      }
+
+      function normalizeState(raw, fallbackNick = '') {
+        const base = raw && typeof raw === 'object' ? raw : {};
+        const tasks =
+          Array.isArray(base.tasks) && base.tasks.length > 0
+            ? base.tasks
+            : buildDefaultTasks();
+
+        const farmCategories =
+          Array.isArray(base.farmCategories) && base.farmCategories.length > 0
+            ? [...base.farmCategories]
+            : ['Лёгкие', 'Работа', 'Хобби', 'Парные', 'Фракционные'];
+
+        tasks.forEach((t) => {
+          if (t.cat && !farmCategories.includes(t.cat)) {
+            farmCategories.push(t.cat);
+          }
+        });
+
+        const timers =
+          Array.isArray(base.timers) && base.timers.length > 0
+            ? base.timers.filter((t) => t.name !== 'Ягодный пунш')
+            : TIMER_PRESETS.map(([name, duration]) => ({
+                id: uid(),
+                name,
+                duration,
+                end: 0,
+              }));
+
+        const daily =
+          base.daily && typeof base.daily === 'object'
+            ? { ...base.daily }
+            : { date: dayStamp(), bp: 0, playMinutes: 0 };
+
+        if (daily.date !== dayStamp()) {
+          daily.date = dayStamp();
+          daily.bp = 0;
+        }
+
+        const paymentTimers =
+          base.paymentTimers && typeof base.paymentTimers === 'object'
+            ? {
+                home: {
+                  paidAt: Number(base.paymentTimers.home?.paidAt) || 0,
+                  durationDays: Number(base.paymentTimers.home?.durationDays) || 7,
+                  notified: Boolean(base.paymentTimers.home?.notified),
+                },
+                lease: {
+                  paidAt: Number(base.paymentTimers.lease?.paidAt) || 0,
+                  durationDays: Number(base.paymentTimers.lease?.durationDays) || 30,
+                  notified: Boolean(base.paymentTimers.lease?.notified),
+                },
+              }
+            : {
+                home: { paidAt: 0, durationDays: 7, notified: false },
+                lease: { paidAt: 0, durationDays: 30, notified: false },
+              };
+
+        return {
+          tasks,
+          farmCategories,
+          timers,
+          macros: Array.isArray(base.macros) ? base.macros : [],
+          categories:
+            Array.isArray(base.categories) && base.categories.length > 0
+              ? base.categories
+              : ['Общее'],
+          boosts: {
+            server: Boolean(base.boosts?.server),
+            vip: Boolean(base.boosts?.vip),
+          },
+          bp: Number(base.bp) || 0,
+          nick: base.nick || fallbackNick || '',
+          profileMeta: base.profileMeta || '',
+          goal: Number(base.goal) || 0,
+          theme: base.theme === 'light' ? 'light' : 'dark',
+          daily: {
+            date: daily.date || dayStamp(),
+            bp: Number(daily.bp) || 0,
+            playMinutes: Number(daily.playMinutes) || 0,
+          },
+          money: {
+            cash: Number(base.money?.cash) || 0,
+            bank: Number(base.money?.bank) || 0,
+            history: Array.isArray(base.money?.history) ? base.money.history : [],
+          },
+          outfits: Array.isArray(base.outfits) ? base.outfits : [],
+          inventory: Array.isArray(base.inventory) ? base.inventory : [],
+          debts: Array.isArray(base.debts) ? base.debts : [],
+          debtHistory: Array.isArray(base.debtHistory) ? base.debtHistory : [],
+          clothingRecords: Array.isArray(base.clothingRecords) ? base.clothingRecords : [],
+          clothingHistory: Array.isArray(base.clothingHistory) ? base.clothingHistory : [],
+          cars: Array.isArray(base.cars) ? base.cars : [],
+          keyRecords: Array.isArray(base.keyRecords) ? base.keyRecords : [],
+          twinks: Array.isArray(base.twinks) ? base.twinks : [],
+          paymentVip: Boolean(base.paymentVip),
+          paymentTimers,
+          skills: Array.isArray(base.skills) ? base.skills : [],
+          achievements: Array.isArray(base.achievements) ? base.achievements : [],
+          properties: Array.isArray(base.properties) ? base.properties : [],
+          ideas: Array.isArray(base.ideas) ? base.ideas : [],
+          notifications: Array.isArray(base.notifications) ? base.notifications : [],
+          guideNotes:
+            base.guideNotes && typeof base.guideNotes === 'object' ? base.guideNotes : {},
+          useful: Array.isArray(base.useful) ? base.useful : [],
+          calcHistory: Array.isArray(base.calcHistory) ? base.calcHistory : [],
+          tickets: Array.isArray(base.tickets) ? base.tickets : [],
+          updates: Array.isArray(base.updates) ? base.updates : [],
+        };
+      }
+
+      // Application state
+      let accountId = null;
+      let isAuthenticated = false;
+      let supabaseClient = null;
+      let cloudSaveTimer = null;
+      let authBusy = false;
+      const SUPABASE_CONFIG_KEY = '5rp_wiki_supabase_config_v1';
+      let selectedDiscordApp = DISCORD_APP_PROFILES[0];
+      let discordNickInput = '';
+      let activePage = 'home';
+      let toastMessage = '';
+
+      let taskSearch = '';
+      let taskFilter = 'all';
+      const collapsedCats = {};
+      let draggedTaskId = null;
+
+      let keyView = 'issued';
+      let debtSort = 'person';
+      let clothesSort = 'person';
+      let inventorySearch = '';
+      let guideSearch = '';
+      let selectedClub = 'Merryweather';
+      let usefulSearch = '';
+      let macroSearch = '';
+      const openMacroDetails = {};
+      let ideaDraft = '';
+      let ticketTypeDraft = 'Вопрос';
+      let ticketTextDraft = '';
+
+      let craftName = 'Предмет';
+      let craftQty = 1;
+      let craftRows = [
+        { id: uid(), name: 'Ресурс 1', qty: 1, price: 0 },
+        { id: uid(), name: 'Ресурс 2', qty: 1, price: 0 },
+      ];
+      let spankInput = 100;
+      let spankRate = 1;
+      let spankPrice = 100;
+      let spankCost = 40;
+
+      let modalState = null;
+
+      let appData = normalizeState(null);
+
+      function getSupabaseConfig() {
+        try { return JSON.parse(localStorage.getItem(SUPABASE_CONFIG_KEY) || 'null'); }
+        catch (_) { return null; }
+      }
+
+      function configureSupabase() {
+        const cfg = getSupabaseConfig();
+        if (!cfg || !cfg.url || !cfg.anonKey || !window.supabase?.createClient) return false;
+        try {
+          supabaseClient = window.supabase.createClient(cfg.url, cfg.anonKey, {
+            auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+          });
+          return true;
+        } catch (err) {
+          console.error('Supabase configuration error:', err);
+          return false;
+        }
+      }
+
+      async function setupSupabase() {
+        const old = getSupabaseConfig() || {};
+        const url = (window.prompt('Вставь Project URL из Supabase → Settings → API', old.url || '') || '').trim();
+        if (!url) return;
+        const anonKey = (window.prompt('Вставь публичный anon / publishable key из Supabase → Settings → API', old.anonKey || '') || '').trim();
+        if (!anonKey) return;
+        if (!/^https:\/\//i.test(url)) { alert('Project URL должен начинаться с https://'); return; }
+        localStorage.setItem(SUPABASE_CONFIG_KEY, JSON.stringify({ url: url.replace(/\/$/, ''), anonKey }));
+        configureSupabase();
+        showToast('Настройки Supabase сохранены. Теперь можно войти через Discord.');
+      }
+
+      function saveState() {
+        if (!accountId) return;
+        try { localStorage.setItem(`5rp_wiki_html_data_${accountId}`, JSON.stringify(appData)); } catch (_) {}
+        if (!supabaseClient || !isAuthenticated) return;
+        window.clearTimeout(cloudSaveTimer);
+        cloudSaveTimer = window.setTimeout(async () => {
+          try {
+            const { data: { user } } = await supabaseClient.auth.getUser();
+            if (!user) return;
+            const { error } = await supabaseClient.from('player_data').upsert({
+              user_id: user.id, data: appData, updated_at: new Date().toISOString()
+            }, { onConflict: 'user_id' });
+            if (error) throw error;
+          } catch (err) {
+            console.error('Cloud save failed:', err);
+            toastMessage = 'Не удалось сохранить данные в облако. Проверь таблицу player_data и RLS.';
+            renderApp();
+          }
+        }, 650);
+      }
+
+      async function loginWithDiscord() {
+        if (authBusy) return;
+        if (!supabaseClient && !configureSupabase()) {
+          alert('Сначала настрой Supabase: нажми «Настроить Supabase» и введи Project URL и публичный anon key.');
+          return;
+        }
+        authBusy = true;
+        try {
+          const { error } = await supabaseClient.auth.signInWithOAuth({
+            provider: 'discord',
+            options: { redirectTo: window.location.href.split('#')[0] }
+          });
+          if (error) throw error;
+        } catch (err) {
+          alert('Не удалось начать вход через Discord: ' + (err.message || err));
+          authBusy = false;
+          renderApp();
+        }
+      }
+
+      async function handleAuthSession(session) {
+        if (!session?.user) {
+          isAuthenticated = false;
+          accountId = null;
+          renderApp();
+          return;
+        }
+        const user = session.user;
+        accountId = user.id;
+        const meta = user.user_metadata || {};
+        const nick = meta.full_name || meta.global_name || meta.name || meta.preferred_username || meta.user_name || user.email || 'Discord игрок';
+        let cloudData = null;
+        try {
+          const { data, error } = await supabaseClient.from('player_data').select('data').eq('user_id', user.id).maybeSingle();
+          if (error) throw error;
+          cloudData = data?.data || null;
+        } catch (err) {
+          console.error('Cloud load failed:', err);
+          alert('Не удалось загрузить профиль из Supabase. Проверь SQL-таблицу и политики RLS.');
+        }
+        if (cloudData) appData = normalizeState(cloudData, nick);
+        else {
+          try {
+            const local = localStorage.getItem(`5rp_wiki_html_data_${user.id}`);
+            appData = normalizeState(local ? JSON.parse(local) : null, nick);
+          } catch (_) { appData = normalizeState(null, nick); }
+        }
+        appData.nick = nick;
+        appData.profileMeta = 'Подтверждённый аккаунт Discord';
+        isAuthenticated = true;
+        authBusy = false;
+        try { localStorage.setItem(LAST_PROFILE_KEY, user.id); } catch (_) {}
+        renderApp();
+        if (!cloudData) saveState();
+        showToast(`Вход выполнен: ${nick}`);
+      }
+
+      async function logoutDiscord() {
+        if (!supabaseClient) return;
+        await supabaseClient.auth.signOut();
+        isAuthenticated = false;
+        accountId = null;
+        appData = normalizeState(null);
+        renderApp();
+      }
+
+      function showToast(msg) {
+        toastMessage = msg;
+        renderApp();
+        window.clearTimeout(window.__wikiToastTimer);
+        window.__wikiToastTimer = window.setTimeout(() => {
+          toastMessage = '';
+          renderApp();
+        }, 3000);
+      }
+
+      function addNotification(title, body) {
+        appData.notifications = [
+          { id: uid(), title, body, at: Date.now(), read: false },
+          ...(appData.notifications || []),
+        ].slice(0, 100);
+      }
+
+      function getMultiplier() {
+        return (appData.boosts?.server ? 2 : 1) * (appData.boosts?.vip ? 2 : 1);
+      }
+
+      function openModal(title, fields, onSubmit) {
+        modalState = {
+          title,
+          fields,
+          values: fields.map((f) => String(f[2] ?? '')),
+          onSubmit,
+        };
+        renderApp();
+      }
+
+      function closeModal() {
+        modalState = null;
+        renderApp();
+      }
+
+      function finishTask(task) {
+        if (task.done) return;
+        const earned = Math.round((Number(task.low) || 0) * getMultiplier());
+        task.count = task.target;
+        task.done = true;
+        task.awardedBP = earned;
+        appData.bp = (appData.bp || 0) + earned;
+        appData.daily.bp = (appData.daily.bp || 0) + earned;
+        saveState();
+      }
+
+      function moveTaskBefore(sourceId, targetId, targetCat) {
+        if (!sourceId || sourceId === targetId) return;
+        const fromIdx = appData.tasks.findIndex((t) => t.id === sourceId);
+        if (fromIdx === -1) return;
+        const [moved] = appData.tasks.splice(fromIdx, 1);
+        moved.cat =
+          targetCat ||
+          (targetId
+            ? appData.tasks.find((t) => t.id === targetId)?.cat || moved.cat
+            : moved.cat);
+
+        if (targetId) {
+          const toIdx = appData.tasks.findIndex((t) => t.id === targetId);
+          if (toIdx !== -1) appData.tasks.splice(toIdx, 0, moved);
+          else appData.tasks.push(moved);
+        } else {
+          appData.tasks.push(moved);
+        }
+        saveState();
+      }
+
+      function shiftTaskInCategory(taskId, delta) {
+        const idx = appData.tasks.findIndex((t) => t.id === taskId);
+        if (idx === -1) return;
+        const cat = appData.tasks[idx].cat;
+        const indices = appData.tasks
+          .map((t, i) => (t.cat === cat ? i : -1))
+          .filter((i) => i !== -1);
+        const pos = indices.indexOf(idx);
+        const nextPos = pos + delta;
+        if (nextPos < 0 || nextPos >= indices.length) return;
+        const targetIdx = indices[nextPos];
+        const [item] = appData.tasks.splice(idx, 1);
+        appData.tasks.splice(targetIdx, 0, item);
+        saveState();
+        showToast('Порядок задания сохранён в профиле');
+      }
+
+      function renderApp() {
+        try {
+          const isLight = appData.theme === 'light';
+          document.documentElement.dataset.theme = isLight ? 'light' : 'dark';
+
+          const root = document.getElementById('root');
+          const bgStyle = isLight
+            ? 'radial-gradient(ellipse at 15% 8%, #ffdcb8 0, transparent 45%), linear-gradient(145deg, #fff5eb, #f5dac0)'
+            : 'radial-gradient(ellipse at 14% 8%, rgba(249, 115, 22, 0.34) 0, transparent 46%), radial-gradient(ellipse at 86% 84%, rgba(234, 88, 12, 0.24) 0, transparent 50%), linear-gradient(160deg, #1d0c04 0%, #140802 55%, #1e0c04 100%)';
+
+          const textColor = isLight ? '#2b1407' : '#fff4eb';
+          const cardBg = isLight ? '#fff7ef' : '#241006';
+          const cardBorder = isLight ? '#eccbb0' : 'rgba(255, 138, 36, 0.24)';
+          const subBg = isLight ? '#fdf0e4' : '#311508';
+          const subBorder = isLight ? '#e5bfa0' : 'rgba(255, 154, 61, 0.2)';
+          const inputBg = isLight ? '#ffffff' : '#180a03';
+          const inputBorder = isLight ? '#deb696' : 'rgba(255, 154, 61, 0.28)';
+          const primaryGrad = 'linear-gradient(120deg, #ff9a2e, #f97316 55%, #ea580c)';
+
+          const unreadCount = (appData.notifications || []).filter((n) => !n.read).length;
+          const activeMultiplier = getMultiplier();
+          const goalPct =
+            appData.goal > 0 ? Math.min(100, ((appData.bp || 0) / appData.goal) * 100) : 0;
+
+          let pageHtml = '';
+
+          if (activePage === 'home') {
+            pageHtml = `
+              <div class="space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-4 rounded-2xl border p-5 shadow-lg" style="background:${isLight ? 'linear-gradient(115deg,#fffaf5,#f8e2ce)' : 'linear-gradient(115deg,#431a07,#2b1206 58%,#461c08)'};border-color:${cardBorder}">
+                  <div>
+                    <span class="inline-flex rounded-full border border-[#9e4716] bg-[#381606] px-3 py-1 text-[10px] font-black tracking-widest text-[#ffb36b]">5RP-WIKI</span>
+                    <h2 class="mt-2.5 text-2xl font-extrabold tracking-tight sm:text-3xl">Твой игровой центр</h2>
+                    <p class="mt-1 text-sm opacity-75">Личный кабинет, записи по имуществу и инструменты для повседневной игры.</p>
+                  </div>
+                  <div class="flex flex-wrap gap-2">
+                    <button type="button" data-action="go-page" data-page="farm" class="nav-morph-btn rounded-xl px-4 py-2.5 text-sm font-extrabold text-white" style="background:${primaryGrad}">Открыть фарм BP</button>
+                    <button type="button" data-action="go-page" data-page="character" class="nav-morph-btn rounded-xl border px-4 py-2.5 text-sm font-semibold" style="background:${subBg};border-color:${subBorder}">Мой профиль</button>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                  <div class="rounded-2xl border p-4 text-center" style="background:${subBg};border-color:${subBorder}">
+                    <strong class="block text-2xl font-black text-[#ff9a3d]">${appData.bp || 0}</strong>
+                    <span class="mt-1 block text-[11px] font-semibold uppercase opacity-65">ТЕКУЩИЕ BP</span>
+                  </div>
+                  <div class="rounded-2xl border p-4 text-center" style="background:${subBg};border-color:${subBorder}">
+                    <strong class="block text-2xl font-black text-[#ff9a3d]">${(appData.debts || []).filter((d) => !d.closedAt).length}</strong>
+                    <span class="mt-1 block text-[11px] font-semibold uppercase opacity-65">АКТИВНЫЕ ДОЛГИ</span>
+                  </div>
+                  <div class="rounded-2xl border p-4 text-center" style="background:${subBg};border-color:${subBorder}">
+                    <strong class="block text-2xl font-black text-[#ff9a3d]">${(appData.clothingRecords || []).filter((c) => !c.closedAt).length}</strong>
+                    <span class="mt-1 block text-[11px] font-semibold uppercase opacity-65">ЗАПИСИ ОБ ОДЕЖДЕ</span>
+                  </div>
+                  <div class="rounded-2xl border p-4 text-center" style="background:${subBg};border-color:${subBorder}">
+                    <strong class="block text-2xl font-black text-[#ff9a3d]">${(appData.cars || []).length}</strong>
+                    <span class="mt-1 block text-[11px] font-semibold uppercase opacity-65">АВТОМОБИЛИ</span>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+                  <div class="rounded-2xl border p-5 shadow-md" style="background:${cardBg};border-color:${cardBorder}">
+                    <h2 class="text-lg font-bold">Профиль Discord</h2>
+                    <div class="mt-3 flex items-center gap-3.5">
+                      <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-[#ff8a2466] text-lg font-bold text-[#ff8a24]" style="background:${subBg}">★</div>
+                      <div>
+                        <b class="text-base font-bold">${escapeHtml(appData.nick || 'Discord игрок')}</b>
+                        <p class="mt-0.5 text-xs opacity-70">${escapeHtml(appData.profileMeta || 'Укажи свой Discord ник и заметку в настройках.')}</p>
+                      </div>
+                    </div>
+                    <div class="mt-4 flex flex-wrap gap-2">
+                      <button type="button" data-action="go-page" data-page="settings" class="nav-morph-btn rounded-xl border px-3.5 py-2 text-xs font-semibold" style="background:${subBg};border-color:${subBorder}">Настроить профиль</button>
+                      <button type="button" data-action="go-page" data-page="keys" class="nav-morph-btn rounded-xl border px-3.5 py-2 text-xs font-semibold" style="background:${subBg};border-color:${subBorder}">Мои автомобили</button>
+                    </div>
+                  </div>
+
+                  <div class="rounded-2xl border p-5 shadow-md" style="background:${cardBg};border-color:${cardBorder}">
+                    <h2 class="text-lg font-bold">Обзор профиля</h2>
+                    <p class="mt-1 text-xs opacity-70">Счётчики по данным, которые ты ведёшь в этом профиле.</p>
+                    <div class="mt-3 divide-y divide-current/10 text-sm">
+                      <div class="flex items-center justify-between py-2">
+                        <span class="opacity-80">Выданные ключи</span>
+                        <b class="font-bold text-[#ff9a3d]">${(appData.keyRecords || []).filter((k) => k.direction === 'issued' && !k.closedAt).length}</b>
+                      </div>
+                      <div class="flex items-center justify-between py-2">
+                        <span class="opacity-80">Открытые напоминания</span>
+                        <b class="font-bold text-[#ff9a3d]">${Object.values(appData.paymentTimers || {}).filter((t) => t.paidAt).length}</b>
+                      </div>
+                      <div class="flex items-center justify-between py-2">
+                        <span class="opacity-80">Предложения</span>
+                        <b class="font-bold text-[#ff9a3d]">${(appData.ideas || []).length}</b>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            `;
+          } else if (activePage === 'farm') {
+            const catBlocksHtml = (appData.farmCategories || [])
+              .map((cat) => {
+                const catTasks = (appData.tasks || []).filter((t) => {
+                  if (t.cat !== cat) return false;
+                  if (
+                    taskSearch.trim() &&
+                    !String(t.name || '').toLowerCase().includes(taskSearch.trim().toLowerCase())
+                  ) {
+                    return false;
+                  }
+                  if (taskFilter === 'done' && !t.done) return false;
+                  if (taskFilter === 'todo' && t.done) return false;
+                  return true;
+                });
+                const gotBP = catTasks.reduce((s, t) => s + (t.done ? Number(t.low) || 0 : 0), 0);
+                const maxBP = catTasks.reduce((s, t) => s + (Number(t.low) || 0), 0);
+                const isCollapsed = Boolean(collapsedCats[cat]);
+
+                const cardsHtml = catTasks.length
+                  ? catTasks
+                      .map((t, idx) => {
+                        const pct =
+                          t.target > 1
+                            ? Math.min(100, ((t.count || 0) / t.target) * 100)
+                            : t.done
+                              ? 100
+                              : 0;
+                        return `
+                          <div draggable="true" data-task-id="${t.id}" data-task-cat="${escapeHtml(cat)}" class="farm-task-card flex flex-col justify-between rounded-xl border p-3 transition" style="background:${t.done ? (isLight ? '#e9f8ef' : '#172b1e') : isLight ? '#ffffff' : '#1e0d05'};border-color:${t.done ? (isLight ? '#b7dfc6' : '#265c3b') : subBorder}">
+                            <div>
+                              <div class="flex items-start justify-between gap-2">
+                                <b class="cursor-grab text-sm font-bold leading-snug">${escapeHtml(t.name)}</b>
+                                <span class="shrink-0 font-mono text-xs font-black text-[#fb923c]">+${t.low}${t.high !== t.low ? '/' + t.high : ''}</span>
+                              </div>
+                              <div class="mt-1 text-xs opacity-70">
+                                ${t.target > 1 ? `${t.count || 0}/${t.target} · ` : ''}${t.done ? '✓ Выполнено' : 'В процессе'}
+                              </div>
+                              ${
+                                t.target > 1
+                                  ? `<div class="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-black/25"><div class="h-full rounded-full" style="width:${pct}%;background:linear-gradient(90deg,#fb923c,#ea580c)"></div></div>`
+                                  : ''
+                              }
+                            </div>
+                            <div class="mt-3 flex flex-wrap items-center gap-1.5">
+                              <button type="button" data-action="shift-task" data-task-id="${t.id}" data-delta="-1" ${idx === 0 ? 'disabled' : ''} class="rounded-lg border px-2 py-1 text-xs font-bold disabled:opacity-35" style="background:${subBg};border-color:${subBorder}">↑</button>
+                              <button type="button" data-action="shift-task" data-task-id="${t.id}" data-delta="1" ${idx === catTasks.length - 1 ? 'disabled' : ''} class="rounded-lg border px-2 py-1 text-xs font-bold disabled:opacity-35" style="background:${subBg};border-color:${subBorder}">↓</button>
+                              ${
+                                t.target > 1 && !t.done
+                                  ? `<button type="button" data-action="step-task" data-task-id="${t.id}" data-delta="-1" class="rounded-lg border px-2 py-1 text-xs font-bold" style="background:${subBg};border-color:${subBorder}">−</button>
+                                     <button type="button" data-action="step-task" data-task-id="${t.id}" data-delta="1" class="rounded-lg border px-2 py-1 text-xs font-bold" style="background:${subBg};border-color:${subBorder}">+</button>`
+                                  : ''
+                              }
+                              <button type="button" data-action="toggle-task" data-task-id="${t.id}" class="rounded-lg border border-[#286c4b] bg-[#164a35] px-2.5 py-1 text-xs font-bold text-[#8df0b8]">${t.done ? 'Вернуть' : 'Выполнить'}</button>
+                              <button type="button" data-action="reset-task" data-task-id="${t.id}" class="rounded-lg border px-2 py-1 text-xs font-semibold" style="background:${subBg};border-color:${subBorder}">Сброс</button>
+                              <button type="button" data-action="delete-task" data-task-id="${t.id}" class="rounded-lg border border-[#65333a] bg-[#3b2227] px-2 py-1 text-xs font-semibold text-[#ff9ba1]">×</button>
+                            </div>
+                          </div>
+                        `;
+                      })
+                      .join('')
+                  : `<div class="col-span-full rounded-xl border border-dashed p-4 text-center text-xs opacity-65">Перетащите задание сюда или добавьте новое.</div>`;
+
+                return `
+                  <div data-cat-drop="${escapeHtml(cat)}" class="overflow-hidden rounded-2xl border" style="background:${subBg};border-color:${subBorder}">
+                    <button type="button" data-action="toggle-cat" data-cat="${escapeHtml(cat)}" class="flex w-full items-center justify-between gap-2 px-4 py-3.5 text-left text-sm font-extrabold">
+                      <span>${isCollapsed ? '▸' : '▾'} ${escapeHtml(cat)} <span class="text-xs font-normal opacity-65">(${catTasks.filter((t) => t.done).length}/${catTasks.length})</span></span>
+                      <span class="font-mono text-xs font-bold text-[#fb923c]">${gotBP}/${maxBP} BP</span>
+                    </button>
+                    ${isCollapsed ? '' : `<div class="grid grid-cols-1 gap-2.5 px-3 pb-3 sm:grid-cols-2">${cardsHtml}</div>`}
+                  </div>
+                `;
+              })
+              .join('');
+
+            pageHtml = `
+              <div class="space-y-4">
+                <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                  <div class="rounded-2xl border p-4 text-center" style="background:${subBg};border-color:${subBorder}">
+                    <strong class="block text-2xl font-black text-[#ff9a3d]">${appData.bp || 0}</strong>
+                    <span class="mt-1 block text-[11px] font-semibold uppercase opacity-65">ТЕКУЩИЕ BP</span>
+                  </div>
+                  <div class="rounded-2xl border p-4 text-center" style="background:${subBg};border-color:${subBorder}">
+                    <strong class="block text-2xl font-black text-[#ff9a3d]">x${activeMultiplier}</strong>
+                    <span class="mt-1 block text-[11px] font-semibold uppercase opacity-65">МНОЖИТЕЛЬ</span>
+                  </div>
+                  <div class="rounded-2xl border p-4 text-center" style="background:${subBg};border-color:${subBorder}">
+                    <strong class="block text-2xl font-black text-[#ff9a3d]">${appData.daily?.bp || 0}</strong>
+                    <span class="mt-1 block text-[11px] font-semibold uppercase opacity-65">СЕГОДНЯ</span>
+                  </div>
+                  <div class="rounded-2xl border p-4 text-center" style="background:${subBg};border-color:${subBorder}">
+                    <strong class="block text-2xl font-black text-[#ff9a3d]">${((appData.daily?.playMinutes || 0) / 60).toFixed(1)}</strong>
+                    <span class="mt-1 block text-[11px] font-semibold uppercase opacity-65">ЧАСЫ В ИГРЕ</span>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 gap-4 lg:grid-cols-12">
+                  <div class="rounded-2xl border p-5 shadow-md lg:col-span-7" style="background:${cardBg};border-color:${cardBorder}">
+                    <h2 class="text-lg font-bold">Задания на BP</h2>
+                    <div class="mt-3 flex flex-wrap gap-2">
+                      <button type="button" data-action="add-farm-task" class="nav-morph-btn rounded-xl px-3.5 py-2 text-xs font-extrabold text-white" style="background:${primaryGrad}">+ Задание</button>
+                      <button type="button" data-action="add-farm-cat" class="nav-morph-btn rounded-xl border px-3 py-2 text-xs font-semibold" style="background:${subBg};border-color:${subBorder}">+ Категория</button>
+                      <button type="button" data-action="sort-farm-layout" class="nav-morph-btn rounded-xl border px-3 py-2 text-xs font-semibold" style="background:${subBg};border-color:${subBorder}">Сортировать список</button>
+                    </div>
+                    <div class="mt-3 flex flex-wrap gap-2">
+                      <input type="text" data-bind="taskSearch" value="${escapeHtml(taskSearch)}" placeholder="Поиск заданий…" class="min-w-[160px] flex-1 rounded-xl border px-3 py-2 text-sm outline-none" style="background:${inputBg};border-color:${inputBorder};color:${textColor}" />
+                      <select data-bind="taskFilter" class="rounded-xl border px-3 py-2 text-sm outline-none" style="background:${inputBg};border-color:${inputBorder};color:${textColor}">
+                        <option value="all" ${taskFilter === 'all' ? 'selected' : ''}>Все задания</option>
+                        <option value="todo" ${taskFilter === 'todo' ? 'selected' : ''}>Невыполненные</option>
+                        <option value="done" ${taskFilter === 'done' ? 'selected' : ''}>Выполненные</option>
+                      </select>
+                    </div>
+                    <div class="mt-4 space-y-3">${catBlocksHtml}</div>
+                  </div>
+
+                  <div class="rounded-2xl border p-5 shadow-md lg:col-span-5" style="background:${cardBg};border-color:${cardBorder}">
+                    <h2 class="text-lg font-bold">Множители и цель BP</h2>
+                    <div class="mt-3 grid grid-cols-2 gap-3">
+                      <div class="rounded-2xl border p-3.5" style="background:${subBg};border-color:${subBorder}">
+                        <b class="block text-sm font-bold">X2 сервер</b>
+                        <div class="mt-1 text-xs font-bold text-[#ff9a3d]">${appData.boosts?.server ? 'Активен · X2' : 'Выключен'}</div>
+                        <button type="button" data-action="toggle-boost" data-boost="server" class="nav-morph-btn mt-2.5 w-full rounded-xl px-3 py-2 text-xs font-extrabold text-white" style="background:${primaryGrad}">Переключить</button>
+                      </div>
+                      <div class="rounded-2xl border p-3.5" style="background:${subBg};border-color:${subBorder}">
+                        <b class="block text-sm font-bold">Platinum VIP</b>
+                        <div class="mt-1 text-xs font-bold text-[#ff9a3d]">${appData.boosts?.vip ? 'Активен · X2' : 'Выключен'}</div>
+                        <button type="button" data-action="toggle-boost" data-boost="vip" class="nav-morph-btn mt-2.5 w-full rounded-xl px-3 py-2 text-xs font-extrabold text-white" style="background:${primaryGrad}">Переключить</button>
+                      </div>
+                    </div>
+
+                    <div class="mt-4 flex flex-wrap gap-2">
+                      <button type="button" data-action="add-hours" class="nav-morph-btn rounded-xl px-3.5 py-2 text-xs font-extrabold text-white" style="background:${primaryGrad}">+3 часа</button>
+                      <button type="button" data-action="reset-day" class="nav-morph-btn rounded-xl border px-3 py-2 text-xs font-semibold" style="background:${subBg};border-color:${subBorder}">Сбросить день</button>
+                    </div>
+
+                    <label class="mt-4 block text-xs font-bold opacity-80">Цель BP</label>
+                    <input type="number" min="0" data-bind="goal" value="${appData.goal || ''}" placeholder="Например, 100" class="mt-1.5 w-full rounded-xl border px-3 py-2 text-sm outline-none" style="background:${inputBg};border-color:${inputBorder};color:${textColor}" />
+                    <div class="mt-2 text-xs opacity-75">${appData.goal ? `${appData.bp} / ${appData.goal} BP (${Math.floor(goalPct)}%)` : 'Цель не задана'}</div>
+                    <div class="mt-2 h-2 w-full overflow-hidden rounded-full bg-black/25"><div class="h-full rounded-full" style="width:${goalPct}%;background:linear-gradient(90deg,#ffb15b,#ff641f)"></div></div>
+                  </div>
+                </div>
+              </div>
+            `;
+          } else if (activePage === 'debts') {
+            const list = (appData.debts || [])
+              .filter((d) => !d.closedAt)
+              .sort((a, b) => {
+                if (debtSort === 'amount') return (b.remaining || 0) - (a.remaining || 0);
+                if (debtSort === 'new') return (b.createdAt || 0) - (a.createdAt || 0);
+                return String(a.person || '').localeCompare(String(b.person || ''));
+              });
+
+            pageHtml = `
+              <div class="rounded-2xl border p-5 shadow-md" style="background:${cardBg};border-color:${cardBorder}">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <h2 class="text-xl font-bold">Деньги · Активные долги</h2>
+                  <div class="flex gap-2">
+                    <select data-bind="debtSort" class="rounded-xl border px-3 py-2 text-xs outline-none" style="background:${inputBg};border-color:${inputBorder};color:${textColor}">
+                      <option value="person" ${debtSort === 'person' ? 'selected' : ''}>По человеку</option>
+                      <option value="amount" ${debtSort === 'amount' ? 'selected' : ''}>По сумме</option>
+                      <option value="new" ${debtSort === 'new' ? 'selected' : ''}>Сначала новые</option>
+                    </select>
+                    <button type="button" data-action="create-debt" class="nav-morph-btn rounded-xl px-4 py-2 text-xs font-extrabold text-white" style="background:${primaryGrad}">+ Создать запись</button>
+                  </div>
+                </div>
+                <div class="mt-4 space-y-2.5">
+                  ${
+                    list.length
+                      ? list
+                          .map(
+                            (d) => `
+                          <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3.5" style="background:${subBg};border-color:${subBorder}">
+                            <div>
+                              <b class="text-sm font-bold">${escapeHtml(d.person)}</b>
+                              <div class="text-xs opacity-75">${escapeHtml(d.role)} · ${formatTime(d.createdAt)}</div>
+                            </div>
+                            <div class="flex items-center gap-2">
+                              <span class="font-mono text-base font-black text-[#ff9a3d]">${formatMoney(d.remaining)}</span>
+                              <button type="button" data-action="repay-debt" data-id="${d.id}" class="rounded-lg px-3 py-1.5 text-xs font-bold text-white" style="background:${primaryGrad}">Оплата</button>
+                              <button type="button" data-action="delete-debt" data-id="${d.id}" class="rounded-lg border border-[#65333a] bg-[#3b2227] px-2.5 py-1.5 text-xs font-semibold text-[#ff9ba1]">×</button>
+                            </div>
+                          </div>
+                        `
+                          )
+                          .join('')
+                      : `<div class="rounded-xl border border-dashed p-6 text-center text-sm opacity-70" style="border-color:${subBorder}">Активных долгов нет.</div>`
+                  }
+                </div>
+              </div>
+            `;
+          } else if (activePage === 'timers') {
+            const now = Date.now();
+            pageHtml = `
+              <div class="rounded-2xl border p-5 shadow-md" style="background:${cardBg};border-color:${cardBorder}">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <h2 class="text-xl font-bold">Таймеры</h2>
+                  <button type="button" data-action="add-timer" class="nav-morph-btn rounded-xl px-4 py-2 text-xs font-extrabold text-white" style="background:${primaryGrad}">+ Добавить таймер</button>
+                </div>
+                <div class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3">
+                  ${(appData.timers || [])
+                    .map((t) => {
+                      const running = (t.end || 0) > now;
+                      const txt = running
+                        ? formatDuration(t.end - now)
+                        : t.end
+                          ? '00:00:00'
+                          : formatDuration(t.duration || 0);
+                      return `
+                        <div class="rounded-2xl border p-4" style="background:${subBg};border-color:${subBorder}">
+                          <h3 class="text-sm font-bold">${escapeHtml(t.name)}</h3>
+                          <div class="my-2 font-mono text-2xl font-black text-[#ff9a3d]">${txt}</div>
+                          <div class="flex gap-2">
+                            <button type="button" data-action="start-timer" data-id="${t.id}" class="rounded-lg px-3 py-1.5 text-xs font-extrabold text-white" style="background:${primaryGrad}">${running ? 'Идёт' : 'Старт'}</button>
+                            <button type="button" data-action="reset-timer" data-id="${t.id}" class="rounded-lg border px-3 py-1.5 text-xs font-semibold" style="background:${cardBg};border-color:${cardBorder}">Сброс</button>
+                          </div>
+                        </div>
+                      `;
+                    })
+                    .join('')}
+                </div>
+              </div>
+            `;
+          } else if (activePage === 'settings') {
+            pageHtml = `
+              <div class="rounded-2xl border p-5 shadow-md space-y-4" style="background:${cardBg};border-color:${cardBorder}">
+                <h2 class="text-xl font-bold">Настройки</h2>
+                <div>
+                  <label class="block text-xs font-semibold opacity-75">Ник в Discord</label>
+                  <input type="text" data-bind="nick" value="${escapeHtml(appData.nick || '')}" class="mt-1.5 w-full rounded-xl border px-3.5 py-2 text-sm outline-none" style="background:${inputBg};border-color:${inputBorder};color:${textColor}" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold opacity-75">Заметка / сервер</label>
+                  <input type="text" data-bind="profileMeta" value="${escapeHtml(appData.profileMeta || '')}" class="mt-1.5 w-full rounded-xl border px-3.5 py-2 text-sm outline-none" style="background:${inputBg};border-color:${inputBorder};color:${textColor}" />
+                </div>
+                <div class="flex flex-wrap gap-2">
+                  <button type="button" data-action="set-theme" data-theme="dark" class="nav-morph-btn rounded-xl px-4 py-2 text-xs font-bold" style="${!isLight ? `background:${primaryGrad};color:#fff` : `background:${subBg};border:1px solid ${subBorder}`}">Тёмная тема</button>
+                  <button type="button" data-action="set-theme" data-theme="light" class="nav-morph-btn rounded-xl px-4 py-2 text-xs font-bold" style="${isLight ? `background:${primaryGrad};color:#fff` : `background:${subBg};border:1px solid ${subBorder}`}">Светлая тема</button>
+                  <button type="button" data-action="export-json" class="nav-morph-btn rounded-xl border px-4 py-2 text-xs font-semibold" style="background:${subBg};border-color:${subBorder}">Экспорт JSON</button>
+                </div>
+              </div>
+            `;
+          } else {
+            pageHtml = `
+              <div class="rounded-2xl border p-5 shadow-md" style="background:${cardBg};border-color:${cardBorder}">
+                <h2 class="text-xl font-bold">${escapeHtml(NAV_TABS.find((t) => t.id === activePage)?.label || 'Раздел')}</h2>
+                <p class="mt-1 text-sm opacity-75">Профиль: <b>${escapeHtml(appData.nick || 'Гость')}</b> · BP: <b class="text-[#ff9a3d]">${appData.bp || 0}</b></p>
+                <div class="mt-4 flex flex-wrap gap-2">
+                  <button type="button" data-action="go-page" data-page="home" class="nav-morph-btn rounded-xl px-4 py-2 text-xs font-extrabold text-white" style="background:${primaryGrad}">На главную</button>
+                  <button type="button" data-action="go-page" data-page="farm" class="nav-morph-btn rounded-xl border px-4 py-2 text-xs font-semibold" style="background:${subBg};border-color:${subBorder}">К заданиям BP</button>
+                </div>
+              </div>
+            `;
+          }
+
+          const navItemsHtml = NAV_TABS.map((tab) => {
+            const isActive = activePage === tab.id;
+            const badge = tab.id === 'notifications' && unreadCount > 0 ? ` (${unreadCount})` : '';
+            return `
+              <button type="button" data-action="go-page" data-page="${tab.id}" class="nav-morph-btn shrink-0 whitespace-nowrap px-3.5 py-2 text-xs font-bold" style="${isActive ? `background:${primaryGrad};color:#ffffff;border-radius:18px 8px 18px 8px;box-shadow:0 6px 20px rgba(249,115,22,0.42)` : `color:${isLight ? '#5c3419' : '#ffd8b8'}`}">${escapeHtml(tab.label)}${badge}</button>
+            `;
+          }).join('');
+
+          const authModalHtml = !isAuthenticated
+            ? `
+              <div class="fixed inset-0 z-50 flex items-center justify-center p-4" style="background:rgba(12,5,2,0.90)">
+                <div class="w-full max-w-md rounded-2xl border p-6 shadow-2xl" style="background:${cardBg};border-color:${cardBorder};color:${textColor}">
+                  <div class="flex items-center justify-between">
+                    <div class="flex h-11 w-11 items-center justify-center rounded-2xl text-sm font-black text-white" style="background:${primaryGrad}">5RP</div>
+                    <span class="rounded-full border border-[#9e4716] bg-[#381606] px-3 py-1 text-[11px] font-bold text-[#ffb36b]">Discord OAuth2</span>
+                  </div>
+                  <h2 class="mt-4 text-xl font-extrabold">Вход через Discord</h2>
+                  <p class="mt-2 text-sm opacity-75">Твой прогресс фарма BP, порядок заданий и остальные данные будут сохраняться отдельно в твоём профиле.</p>
+                  <button type="button" data-action="login-dc" class="nav-morph-btn mt-5 w-full rounded-xl py-3 text-sm font-extrabold text-white" style="background:${primaryGrad}" ${authBusy ? 'disabled' : ''}>${authBusy ? 'Переходим в Discord…' : '🎮 Войти через Discord'}</button>
+                  <button type="button" data-action="setup-supabase" class="mt-3 w-full rounded-xl border px-3 py-2.5 text-xs font-bold" style="background:${subBg};border-color:${subBorder}">Настроить Supabase</button>
+                  <p class="mt-3 text-center text-[11px] opacity-55">Для работы входа требуется настроить Discord Provider в Supabase.</p>
+                </div>
+              </div>
+            `
+            : '';
+
+          const dialogHtml = modalState
+            ? `
+              <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4" data-action="close-modal">
+                <div class="w-full max-w-md rounded-2xl border p-6 shadow-2xl" style="background:${cardBg};border-color:${cardBorder};color:${textColor}" data-stop-propagation="1">
+                  <h3 class="text-lg font-bold">${escapeHtml(modalState.title)}</h3>
+                  <div class="mt-3 space-y-3">
+                    ${modalState.fields
+                      .map((f, idx) => {
+                        const [label, kind, , opts] = f;
+                        const val = modalState.values[idx] ?? '';
+                        if (kind === 'select') {
+                          return `
+                            <div>
+                              <label class="mb-1 block text-xs opacity-75">${escapeHtml(label)}</label>
+                              <select data-modal-idx="${idx}" class="w-full rounded-xl border p-2.5 text-sm outline-none" style="background:${inputBg};border-color:${inputBorder};color:${textColor}">
+                                ${(opts || []).map((o) => `<option value="${escapeHtml(o)}" ${val === o ? 'selected' : ''}>${escapeHtml(o)}</option>`).join('')}
+                              </select>
+                            </div>
+                          `;
+                        }
+                        return `
+                          <div>
+                            <label class="mb-1 block text-xs opacity-75">${escapeHtml(label)}</label>
+                            <input type="${kind || 'text'}" data-modal-idx="${idx}" value="${escapeHtml(val)}" class="w-full rounded-xl border p-2.5 text-sm outline-none" style="background:${inputBg};border-color:${inputBorder};color:${textColor}" />
+                          </div>
+                        `;
+                      })
+                      .join('')}
+                  </div>
+                  <div class="mt-5 flex justify-end gap-2">
+                    <button type="button" data-action="close-modal" class="rounded-xl border px-3.5 py-2 text-xs font-semibold" style="background:${subBg};border-color:${subBorder}">Отмена</button>
+                    <button type="button" data-action="save-modal" class="rounded-xl px-4 py-2 text-xs font-extrabold text-white" style="background:${primaryGrad}">Сохранить</button>
+                  </div>
+                </div>
+              </div>
+            `
+            : '';
+
+          root.innerHTML = `
+            <div class="min-h-screen w-full" style="background:${bgStyle};color:${textColor}">
+              <div class="mx-auto w-full max-w-[1380px] px-3 pt-5 pb-20 sm:px-5">
+                <header class="mb-4 flex flex-wrap items-center justify-between gap-4 rounded-2xl border px-4 py-3.5 shadow-lg" style="background:${cardBg};border-color:${cardBorder}">
+                  <div class="flex items-center gap-3">
+                    <div class="flex h-11 w-11 items-center justify-center rounded-2xl text-sm font-black text-white" style="background:${primaryGrad}">5RP</div>
+                    <div>
+                      <h1 class="text-lg font-extrabold tracking-tight">5RP-Wiki</h1>
+                      <p class="text-xs opacity-75">HTML-версия игрового центра GTA 5 RP</p>
+                    </div>
+                  </div>
+                  <div class="flex items-center gap-2.5">
+                    <span class="text-xs font-semibold opacity-80">${escapeHtml(appData.nick || 'Discord игрок')}</span>
+                    <button type="button" data-action="logout-dc" class="nav-morph-btn rounded-xl border px-3 py-2 text-xs font-semibold" style="background:${subBg};border-color:${subBorder}">Выйти</button>
+                  </div>
+                </header>
+
+                ${
+                  toastMessage
+                    ? `<div class="mb-4 rounded-xl border border-[#8a5228] bg-[#381b09] px-4 py-2.5 text-xs font-semibold text-[#ffb875]">${escapeHtml(toastMessage)}</div>`
+                    : ''
+                }
+
+                <div class="sticky top-2 z-20 mb-5 flex items-center gap-1.5 rounded-2xl border p-1.5 shadow-md" style="background:${cardBg};border-color:${cardBorder}">
+                  <button type="button" data-action="scroll-nav" data-delta="-240" class="nav-morph-btn flex h-9 w-9 shrink-0 items-center justify-center border text-sm font-bold text-[#ff9a3d]" style="background:${subBg};border-color:${subBorder}">←</button>
+                  <nav id="htmlNavBar" class="no-scrollbar-nav flex min-w-0 flex-1 flex-nowrap items-center gap-1.5 overflow-x-auto px-1">${navItemsHtml}</nav>
+                  <button type="button" data-action="scroll-nav" data-delta="240" class="nav-morph-btn flex h-9 w-9 shrink-0 items-center justify-center border text-sm font-bold text-[#ff9a3d]" style="background:${subBg};border-color:${subBorder}">→</button>
+                </div>
+
+                ${pageHtml}
+
+                <footer class="mt-10 text-center text-xs opacity-55">5RP-Wiki · Автономный HTML-файл</footer>
+              </div>
+              ${authModalHtml}
+              ${dialogHtml}
+            </div>
+          `;
+        } catch (err) {
+          const root = document.getElementById('root');
+          if (root) {
+            root.innerHTML = `<div style="padding:24px;color:#fff;background:#241006">Ошибка отрисовки: ${escapeHtml(err.message)}</div>`;
+          }
+        }
+      }
+
+      document.addEventListener('click', (e) => {
+        if (e.target.closest('[data-stop-propagation]')) return;
+        const btn = e.target.closest('[data-action]');
+        if (!btn) return;
+        const action = btn.dataset.action;
+
+        if (action === 'go-page') {
+          activePage = btn.dataset.page || 'home';
+          renderApp();
+        } else if (action === 'scroll-nav') {
+          const nav = document.getElementById('htmlNavBar');
+          if (nav) nav.scrollBy({ left: Number(btn.dataset.delta) || 200, behavior: 'smooth' });
+        } else if (action === 'open-auth') {
+          isAuthenticated = false;
+          renderApp();
+        } else if (action === 'setup-supabase') {
+          setupSupabase();
+        } else if (action === 'login-dc') {
+          loginWithDiscord();
+        } else if (action === 'logout-dc') {
+          logoutDiscord();
+        } else if (action === 'toggle-cat') {
+          const cat = btn.dataset.cat;
+          collapsedCats[cat] = !collapsedCats[cat];
+          renderApp();
+        } else if (action === 'shift-task') {
+          shiftTaskInCategory(btn.dataset.taskId, Number(btn.dataset.delta) || 0);
+          renderApp();
+        } else if (action === 'step-task') {
+          const t = appData.tasks.find((x) => x.id === btn.dataset.taskId);
+          if (!t) return;
+          const next = Math.max(0, Math.min(t.target, (t.count || 0) + (Number(btn.dataset.delta) || 0)));
+          if (next >= t.target) finishTask(t);
+          else {
+            t.count = next;
+            saveState();
+          }
+          renderApp();
+        } else if (action === 'toggle-task') {
+          const t = appData.tasks.find((x) => x.id === btn.dataset.taskId);
+          if (!t) return;
+          if (t.done) {
+            const refund = Number.isFinite(t.awardedBP) ? t.awardedBP : (Number(t.low) || 0) * getMultiplier();
+            t.done = false;
+            t.count = 0;
+            t.awardedBP = 0;
+            appData.bp = Math.max(0, (appData.bp || 0) - refund);
+            saveState();
+          } else {
+            finishTask(t);
+          }
+          renderApp();
+        } else if (action === 'reset-task') {
+          const t = appData.tasks.find((x) => x.id === btn.dataset.taskId);
+          if (!t) return;
+          if (t.done) {
+            const refund = Number.isFinite(t.awardedBP) ? t.awardedBP : (Number(t.low) || 0) * getMultiplier();
+            appData.bp = Math.max(0, (appData.bp || 0) - refund);
+          }
+          t.done = false;
+          t.count = 0;
+          t.awardedBP = 0;
+          saveState();
+          renderApp();
+        } else if (action === 'delete-task') {
+          appData.tasks = appData.tasks.filter((x) => x.id !== btn.dataset.taskId);
+          saveState();
+          renderApp();
+        } else if (action === 'add-farm-task') {
+          openModal(
+            'Новое задание BP',
+            [
+              ['Название задания', 'text', ''],
+              ['Категория', 'select', appData.farmCategories[0] || 'Лёгкие', appData.farmCategories],
+              ['BP за выполнение', 'number', '2'],
+              ['Количество действий', 'number', '1'],
+            ],
+            (vals) => {
+              const name = (vals[0] || '').trim();
+              if (!name) return;
+              appData.tasks.push({
+                id: uid(),
+                name,
+                cat: vals[1] || appData.farmCategories[0] || 'Лёгкие',
+                low: Math.max(1, Number(vals[2]) || 1),
+                high: Math.max(1, Number(vals[2]) || 1),
+                target: Math.max(1, Number(vals[3]) || 1),
+                count: 0,
+                done: false,
+                awardedBP: 0,
+                custom: true,
+              });
+              saveState();
+              showToast('Задание добавлено');
+            }
+          );
+        } else if (action === 'add-farm-cat') {
+          openModal('Новая категория BP', [['Название категории', 'text', '']], (vals) => {
+            const cat = (vals[0] || '').trim();
+            if (!cat) return;
+            if (!appData.farmCategories.includes(cat)) {
+              appData.farmCategories.push(cat);
+              saveState();
+              showToast('Категория добавлена');
+            }
+          });
+        } else if (action === 'sort-farm-layout') {
+          appData.farmCategories = [...appData.farmCategories].sort((a, b) => a.localeCompare(b));
+          appData.tasks = [...appData.tasks].sort(
+            (a, b) =>
+              appData.farmCategories.indexOf(a.cat) - appData.farmCategories.indexOf(b.cat) ||
+              String(a.name || '').localeCompare(String(b.name || ''))
+          );
+          saveState();
+          renderApp();
+          showToast('Список заданий отсортирован');
+        } else if (action === 'toggle-boost') {
+          const b = btn.dataset.boost;
+          appData.boosts[b] = !appData.boosts[b];
+          saveState();
+          renderApp();
+        } else if (action === 'add-hours') {
+          appData.daily.playMinutes = (appData.daily.playMinutes || 0) + 180;
+          saveState();
+          renderApp();
+        } else if (action === 'reset-day') {
+          appData.daily.bp = 0;
+          appData.daily.playMinutes = 0;
+          saveState();
+          renderApp();
+        } else if (action === 'create-debt') {
+          openModal(
+            'Новая запись · Деньги',
+            [
+              ['Моя роль', 'select', 'Я дал(а) в долг', ['Я дал(а) в долг', 'Я взял(а) в долг']],
+              ['Контрагент', 'text', ''],
+              ['Сумма ($)', 'number', '5000'],
+            ],
+            (vals) => {
+              const person = (vals[1] || '').trim();
+              const amount = Math.max(1, Number(vals[2]) || 0);
+              if (!person) return;
+              appData.debts.unshift({
+                id: uid(),
+                role: vals[0],
+                person,
+                amount,
+                remaining: amount,
+                createdAt: Date.now(),
+                closedAt: 0,
+              });
+              addNotification('Новая запись о долге', `${person} · ${formatMoney(amount)}`);
+              saveState();
+              showToast('Запись о долге создана');
+            }
+          );
+        } else if (action === 'repay-debt') {
+          const item = appData.debts.find((d) => d.id === btn.dataset.id);
+          if (!item) return;
+          item.closedAt = Date.now();
+          item.remaining = 0;
+          saveState();
+          renderApp();
+          showToast('Долг закрыт');
+        } else if (action === 'delete-debt') {
+          appData.debts = appData.debts.filter((d) => d.id !== btn.dataset.id);
+          saveState();
+          renderApp();
+        } else if (action === 'add-timer') {
+          openModal(
+            'Новый таймер',
+            [
+              ['Название', 'text', ''],
+              ['Минуты', 'number', '15'],
+            ],
+            (vals) => {
+              const name = (vals[0] || '').trim();
+              if (!name) return;
+              const mins = Math.max(0, Number(vals[1]) || 0);
+              appData.timers.push({ id: uid(), name, duration: mins * 60000, end: 0 });
+              saveState();
+              showToast('Таймер добавлен');
+            }
+          );
+        } else if (action === 'start-timer') {
+          const t = appData.timers.find((x) => x.id === btn.dataset.id);
+          if (t) {
+            t.end = Date.now() + (Number(t.duration) || 0);
+            saveState();
+            renderApp();
+          }
+        } else if (action === 'reset-timer') {
+          const t = appData.timers.find((x) => x.id === btn.dataset.id);
+          if (t) {
+            t.end = 0;
+            saveState();
+            renderApp();
+          }
+        } else if (action === 'set-theme') {
+          appData.theme = btn.dataset.theme === 'light' ? 'light' : 'dark';
+          saveState();
+          renderApp();
+        } else if (action === 'export-json') {
+          try {
+            const blob = new Blob([JSON.stringify(appData, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = '5rp-wiki-html-backup.json';
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Резервная копия сохранена');
+          } catch (err) {
+            showToast('Экспорт недоступен');
+          }
+        } else if (action === 'close-modal') {
+          closeModal();
+        } else if (action === 'save-modal') {
+          if (modalState) {
+            const cb = modalState.onSubmit;
+            const vals = [...modalState.values];
+            modalState = null;
+            cb(vals);
+            renderApp();
+          }
+        }
+      });
+
+      document.addEventListener('input', (e) => {
+        const el = e.target;
+        if (el.dataset.modalIdx !== undefined && modalState) {
+          modalState.values[Number(el.dataset.modalIdx)] = el.value;
+          return;
+        }
+        const bind = el.dataset.bind;
+        if (bind === 'taskSearch') {
+          taskSearch = el.value;
+          renderApp();
+        } else if (bind === 'goal') {
+          appData.goal = Math.max(0, Number(el.value) || 0);
+          saveState();
+        } else if (bind === 'nick') {
+          appData.nick = el.value;
+          saveState();
+        } else if (bind === 'profileMeta') {
+          appData.profileMeta = el.value;
+          saveState();
+        } else if (bind === 'discordNickInput') {
+          discordNickInput = el.value;
+        }
+      });
+
+      document.addEventListener('change', (e) => {
+        const el = e.target;
+        if (el.dataset.modalIdx !== undefined && modalState) {
+          modalState.values[Number(el.dataset.modalIdx)] = el.value;
+          return;
+        }
+        const bind = el.dataset.bind;
+        if (bind === 'taskFilter') {
+          taskFilter = el.value;
+          renderApp();
+        } else if (bind === 'debtSort') {
+          debtSort = el.value;
+          renderApp();
+        }
+      });
+
+      document.addEventListener('dragstart', (e) => {
+        const card = e.target.closest('.farm-task-card');
+        if (!card) return;
+        draggedTaskId = card.dataset.taskId;
+        if (e.dataTransfer) {
+          e.dataTransfer.effectAllowed = 'move';
+          e.dataTransfer.setData('text/plain', draggedTaskId);
+        }
+      });
+
+      document.addEventListener('dragover', (e) => {
+        if (e.target.closest('.farm-task-card') || e.target.closest('[data-cat-drop]')) {
+          e.preventDefault();
+        }
+      });
+
+      document.addEventListener('drop', (e) => {
+        const card = e.target.closest('.farm-task-card');
+        const catDrop = e.target.closest('[data-cat-drop]');
+        const sourceId = (e.dataTransfer && e.dataTransfer.getData('text/plain')) || draggedTaskId;
+        if (!sourceId) return;
+        if (card) {
+          e.preventDefault();
+          const targetId = card.dataset.taskId;
+          const targetCat = card.dataset.taskCat;
+          moveTaskBefore(sourceId, targetId, targetCat);
+          draggedTaskId = null;
+          renderApp();
+          showToast('Порядок заданий сохранён');
+        } else if (catDrop) {
+          e.preventDefault();
+          moveTaskBefore(sourceId, null, catDrop.dataset.catDrop);
+          draggedTaskId = null;
+          renderApp();
+          showToast('Задание перемещено');
+        }
+      });
+
+      window.setInterval(() => {
+        if (activePage === 'timers' && (appData.timers || []).some((t) => (t.end || 0) > Date.now())) {
+          renderApp();
+        }
+      }, 1000);
+
+      configureSupabase();
+      if (supabaseClient) {
+        supabaseClient.auth.getSession().then(({ data }) => handleAuthSession(data.session));
+        supabaseClient.auth.onAuthStateChange((_event, session) => {
+          if (session?.user) handleAuthSession(session);
+          else if (_event === 'SIGNED_OUT') handleAuthSession(null);
+        });
+      } else {
+        renderApp();
+      }
+    })();
+  </script>
+</body>
+</html>
