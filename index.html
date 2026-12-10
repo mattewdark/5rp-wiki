@@ -151,7 +151,623 @@
         ],
       ];
 
+      const DEFAULT_ACHIEVEMENTS = [
+        {
+                "id": "default-01",
+                "name": "Дружелюбный сосед",
+                "description": "Пожать руку незнакомцам 1000 раз",
+                "goal": 1000,
+                "progress": 0,
+                "reward": "25 BP",
+                "category": "Основные"
+        },
+        {
+                "id": "default-02",
+                "name": "Игровой маньяк",
+                "description": "Отыграть на сервере за день 15 часов",
+                "goal": 15,
+                "progress": 0,
+                "reward": "25 BP",
+                "category": "Основные"
+        },
+        {
+                "id": "default-03",
+                "name": "Приятный отдых",
+                "description": "Выпить 100 бутылок алкоголя (из любого клуба)",
+                "goal": 100,
+                "progress": 0,
+                "reward": "25 BP",
+                "category": "Основные"
+        },
+        {
+                "id": "default-04",
+                "name": "Сторожила сервера",
+                "description": "Отыграть на сервере 1000 часов",
+                "goal": 1000,
+                "progress": 0,
+                "reward": "25 BP",
+                "category": "Основные"
+        },
+        {
+                "id": "default-05",
+                "name": "Ветеран войны",
+                "description": "Совершить 200 убийств на каптах или бизварах",
+                "goal": 200,
+                "progress": 0,
+                "reward": "25 BP",
+                "category": "Основные"
+        },
+        {
+                "id": "default-06",
+                "name": "Я сажал фиалки, честно!",
+                "description": "Получите 5000 травы в теплице",
+                "goal": 5000,
+                "progress": 0,
+                "reward": "50 BP",
+                "category": "Основные"
+        },
+        {
+                "id": "default-07",
+                "name": "Пабло Аналгобар",
+                "description": "Получите 1000 анальгетиков в лаборатории",
+                "goal": 1000,
+                "progress": 0,
+                "reward": "50 BP",
+                "category": "Основные"
+        },
+        {
+                "id": "default-08",
+                "name": "Транжира",
+                "description": "Потратить на покупках одежды 1000000$",
+                "goal": 1,
+                "progress": 0,
+                "reward": "25 BP",
+                "category": "Основные"
+        },
+        {
+                "id": "default-09",
+                "name": "За проезд передаем",
+                "description": "Оплатите поездку 1000 раз на автобусе на разных рейсах",
+                "goal": 1000,
+                "progress": 0,
+                "reward": "Автобус Shuttle Bus",
+                "category": "Основные"
+        },
+        {
+                "id": "default-10",
+                "name": "Заслуженный строитель",
+                "description": "1000 действий на стройке",
+                "goal": 1000,
+                "progress": 0,
+                "reward": "50 BP",
+                "category": "Основные"
+        },
+        {
+                "id": "default-11",
+                "name": "Каменный проныра",
+                "description": "Перетаскать 1000 камней на шахте",
+                "goal": 1000,
+                "progress": 0,
+                "reward": "50 BP",
+                "category": "Основные"
+        },
+        {
+                "id": "default-12",
+                "name": "Я раньше почему злой был?",
+                "description": "Доставить 1000 почтовых отправлений",
+                "goal": 1000,
+                "progress": 0,
+                "reward": "50 BP и велосипед",
+                "category": "Основные"
+        },
+        {
+                "id": "default-13",
+                "name": "Король дорог",
+                "description": "Сделать 100 перевозок груза работая дальнобойщиком",
+                "goal": 100,
+                "progress": 0,
+                "reward": "25 BP",
+                "category": "Основные"
+        },
+        {
+                "id": "default-14",
+                "name": "Добрый самаритянин",
+                "description": "Выдать 5 ремонтных наборов NPC с поломанными машинами",
+                "goal": 5,
+                "progress": 0,
+                "reward": "25 BP",
+                "category": "Основные"
+        },
+        {
+                "id": "default-15",
+                "name": "Водитель от Бога",
+                "description": "Совершить 1000 перевозок работая в Taxi",
+                "goal": 1000,
+                "progress": 0,
+                "reward": "25 BP",
+                "category": "Основные"
+        },
+        {
+                "id": "default-16",
+                "name": "Профессиональный ловец",
+                "description": "Поймать 2000 рыб",
+                "goal": 2000,
+                "progress": 0,
+                "reward": "25 BP",
+                "category": "Основные"
+        },
+        {
+                "id": "default-17",
+                "name": "Время загадать желание",
+                "description": "Поймать золотую рыбку",
+                "goal": 1,
+                "progress": 0,
+                "reward": "50 BP",
+                "category": "Основные"
+        },
+        {
+                "id": "default-18",
+                "name": "Бракосочетание",
+                "description": "Соедините брачные узы воедино",
+                "goal": 1,
+                "progress": 0,
+                "reward": "25 BP",
+                "category": "Основные"
+        },
+        {
+                "id": "default-19",
+                "name": "Большой куш",
+                "description": "Сорвать Джекпот",
+                "goal": 1,
+                "progress": 0,
+                "reward": "30 BP",
+                "category": "Основные"
+        },
+        {
+                "id": "default-20",
+                "name": "Отчаянный ход",
+                "description": "Выиграть поставив на 0 или 00",
+                "goal": 1,
+                "progress": 0,
+                "reward": "25 BP",
+                "category": "Основные"
+        },
+        {
+                "id": "default-21",
+                "name": "Счастливая рука",
+                "description": "Выбить 12 очков при игре в кости 12 раз",
+                "goal": 12,
+                "progress": 0,
+                "reward": "25 BP",
+                "category": "Основные"
+        },
+        {
+                "id": "default-22",
+                "name": "Вращайте барабан",
+                "description": "Прокрутить колесо удачи 100 раз",
+                "goal": 100,
+                "progress": 0,
+                "reward": "1000 DP",
+                "category": "Основные"
+        },
+        {
+                "id": "default-23",
+                "name": "Держим ритм",
+                "description": "Победите 100 раз в Dance Battle",
+                "goal": 100,
+                "progress": 0,
+                "reward": "25 BP",
+                "category": "Основные"
+        },
+        {
+                "id": "default-24",
+                "name": "Завсегдатай бара",
+                "description": "Выпейте 10 бокалов алкоголя в казино",
+                "goal": 10,
+                "progress": 0,
+                "reward": "10 BP",
+                "category": "Основные"
+        },
+        {
+                "id": "default-25",
+                "name": "Доброжелатель",
+                "description": "Пожертвовать 1.000.000$ в фонд Epsilon (в банке, достижение требуется для вступления в клуб Epsilon)",
+                "goal": 1,
+                "progress": 0,
+                "reward": "25 BP",
+                "category": "Основные"
+        },
+        {
+                "id": "default-26",
+                "name": "Мать драконов",
+                "description": "Купить яйцо в магазине мебели за 1.000.000",
+                "goal": 1,
+                "progress": 0,
+                "reward": "10 BP",
+                "category": "Основные"
+        },
+        {
+                "id": "default-27",
+                "name": "Мастер навалить бочком",
+                "description": "Набрать 20000 очков дрифта за раз",
+                "goal": 1,
+                "progress": 0,
+                "reward": "10 BP",
+                "category": "Основные"
+        },
+        {
+                "id": "default-28",
+                "name": "Не шей мне срок",
+                "description": "Отсидеть в тюрьме более 55 часов за раз",
+                "goal": 1,
+                "progress": 0,
+                "reward": "100 BP",
+                "category": "Основные"
+        },
+        {
+                "id": "default-29",
+                "name": "Мясник из Болингброук",
+                "description": "Убить 50 заключенных заточкой",
+                "goal": 50,
+                "progress": 0,
+                "reward": "25 BP",
+                "category": "Основные"
+        },
+        {
+                "id": "default-30",
+                "name": "За друзей и тюремный двор",
+                "description": "Освободить 10 заключенных при нападениях на тюрьму",
+                "goal": 10,
+                "progress": 0,
+                "reward": "25 BP",
+                "category": "Основные"
+        },
+        {
+                "id": "default-31",
+                "name": "Ты знаешь с кем разговариваешь?",
+                "description": "Быть освобожденным при нападении на тюрьму",
+                "goal": 1,
+                "progress": 0,
+                "reward": "10 BP",
+                "category": "Основные"
+        },
+        {
+                "id": "default-32",
+                "name": "Сомелье",
+                "description": "Выпить бутылку коллекционного вина",
+                "goal": 1,
+                "progress": 0,
+                "reward": "BP = уровень персонажа",
+                "category": "Основные"
+        },
+        {
+                "id": "default-33",
+                "name": "Руки-базуки",
+                "description": "Безошибочно сделать 5 подходов подряд со 100кг штангой",
+                "goal": 5,
+                "progress": 0,
+                "reward": "10 BP",
+                "category": "Основные"
+        },
+        {
+                "id": "default-34",
+                "name": "Самая быстрая рука в Сан-Андреас",
+                "description": "Набрать 200 очков в тире за одну попытку 5 раз (нужен 10 уровень стрельбы)",
+                "goal": 5,
+                "progress": 0,
+                "reward": "25 BP",
+                "category": "Основные"
+        },
+        {
+                "id": "default-35",
+                "name": "Оставить след",
+                "description": "Получить свой памятник в Зале Славы",
+                "goal": 1,
+                "progress": 0,
+                "reward": "100 BP",
+                "category": "Основные"
+        },
+        {
+                "id": "default-36",
+                "name": "Прирожденный фермер",
+                "description": "Выполнить 10.000 действий на ферме",
+                "goal": 10000,
+                "progress": 0,
+                "reward": "Ржавый трактор",
+                "category": "Основные"
+        },
+        {
+                "id": "default-37",
+                "name": "Король картинга",
+                "description": "Победить в 100 заездах из 6 человек в картинге",
+                "goal": 100,
+                "progress": 0,
+                "reward": "Возможность надевать гоночные костюмы в картинге",
+                "category": "Основные"
+        },
+        {
+                "id": "default-38",
+                "name": "На страже Форта Занкудо",
+                "description": "Починить электричество на Форте Занкудо во время нападения до загрузки матовозок нападающими",
+                "goal": 1,
+                "progress": 0,
+                "reward": "25 BP",
+                "category": "Основные"
+        },
+        {
+                "id": "default-39",
+                "name": "На страже федеральной тюрьмы",
+                "description": "Починить электричество в Федеральной тюрьме до освобождения заключенных нападающими",
+                "goal": 1,
+                "progress": 0,
+                "reward": "25 BP",
+                "category": "Основные"
+        },
+        {
+                "id": "default-40",
+                "name": "Золотая лихорадка",
+                "description": "Найти и сдать скупщику сокровищ на 100.000",
+                "goal": 100000,
+                "progress": 0,
+                "reward": "10 BP",
+                "category": "Основные"
+        },
+        {
+                "id": "default-41",
+                "name": "Особенности национальной охоты",
+                "description": "Убить пуму голыми руками в состоянии алкогольного опьянения",
+                "goal": 1,
+                "progress": 0,
+                "reward": "100 BP",
+                "category": "Основные"
+        },
+        {
+                "id": "default-42",
+                "name": "Знаменосец",
+                "description": "Поставить флаг мотоклуба 10 раз при выполнении задания «Покорение вершин»",
+                "goal": 10,
+                "progress": 0,
+                "reward": "10 BP",
+                "category": "Основные"
+        },
+        {
+                "id": "default-43",
+                "name": "Ангел дорог",
+                "description": "Достигнуть максимального ранга в любом мотоклубе",
+                "goal": 1,
+                "progress": 0,
+                "reward": "30 BP",
+                "category": "Основные"
+        },
+        {
+                "id": "default-44",
+                "name": "Дом у дороги",
+                "description": "Победить в пьяной драке в общине деревенщин с активным заданием на неё против других игроков с этим же заданием",
+                "goal": 1,
+                "progress": 0,
+                "reward": "10 BP",
+                "category": "Основные"
+        },
+        {
+                "id": "default-45",
+                "name": "Из-за этих гадов мы без работы сидим!",
+                "description": "Достигнуть максимального ранга в клубе Rednecks",
+                "goal": 1,
+                "progress": 0,
+                "reward": "30 BP",
+                "category": "Основные"
+        },
+        {
+                "id": "default-46",
+                "name": "Глотай пыль",
+                "description": "Занять 1 место в 100 гонках за репутацию в автоклубе Car Meet",
+                "goal": 100,
+                "progress": 0,
+                "reward": "10 BP",
+                "category": "Основные"
+        },
+        {
+                "id": "default-47",
+                "name": "Газ в пол",
+                "description": "Достигнуть максимального уровня в автоклубе Car Meet",
+                "goal": 1,
+                "progress": 0,
+                "reward": "30 BP",
+                "category": "Основные"
+        },
+        {
+                "id": "default-48",
+                "name": "Небеса разверзлись",
+                "description": "Победить в 50 аирдропах в составе фракции, будучи сотрудником Merryweather",
+                "goal": 50,
+                "progress": 0,
+                "reward": "100 BP",
+                "category": "Основные"
+        },
+        {
+                "id": "default-49",
+                "name": "Боевое крещение",
+                "description": "Достигнуть максимального ранга в Merryweather",
+                "goal": 1,
+                "progress": 0,
+                "reward": "30 BP",
+                "category": "Основные"
+        },
+        {
+                "id": "default-50",
+                "name": "Постижение непостижимого",
+                "description": "Обрести Киффлом, отказавшись от всех обязательств Программы Epsilon (у Криса за 10к репутации)",
+                "goal": 1,
+                "progress": 0,
+                "reward": "Одежда послушника + статуя для топ-3 по пожертвованиям",
+                "category": "Основные"
+        },
+        {
+                "id": "default-51",
+                "name": "Таксую для души",
+                "description": "Выполнить 100 заказов такси на TruffadeFakeTaxi",
+                "goal": 100,
+                "progress": 0,
+                "reward": "50 BP",
+                "category": "Основные"
+        },
+        {
+                "id": "default-52",
+                "name": "Дядюшка Скрудж",
+                "description": "Выкинуть на ветер 1.000.000$ (из пушки SUP)",
+                "goal": 1,
+                "progress": 0,
+                "reward": "Маска Скруджа Макдака",
+                "category": "Основные"
+        },
+        {
+                "id": "default-53",
+                "name": "Томми не умеет плавать",
+                "description": "Умереть в воде в обличье Томми Версетти",
+                "goal": 1,
+                "progress": 0,
+                "reward": "25 BP",
+                "category": "Основные"
+        },
+        {
+                "id": "default-54",
+                "name": "Попа слиплась",
+                "description": "Получить по попе боевым леденцом находясь без сознания",
+                "goal": 1,
+                "progress": 0,
+                "reward": "10 BP",
+                "category": "Основные"
+        },
+        {
+                "id": "default-55",
+                "name": "Соло на клавиатуре",
+                "description": "Поднять настроение окружающим 1000 раз, сыграв им на пианино или синтезаторе",
+                "goal": 1000,
+                "progress": 0,
+                "reward": "Пианино",
+                "category": "Основные"
+        },
+        {
+                "id": "default-56",
+                "name": "Тонкий слух",
+                "description": "Получить настроение от чьей-нибудь игры на пианино или синтезаторе 100 раз",
+                "goal": 100,
+                "progress": 0,
+                "reward": "100 BP",
+                "category": "Основные"
+        },
+        {
+                "id": "default-57",
+                "name": "Ты не шаришь",
+                "description": "Получить 25 отрицательных ответов от шара восьмёрки",
+                "goal": 25,
+                "progress": 0,
+                "reward": "Убирает шанс получить негативный ответ в шаре",
+                "category": "Основные"
+        },
+        {
+                "id": "default-58",
+                "name": "Заслуженный дрессировщик",
+                "description": "Достичь 100% дрессировки любого питомца",
+                "goal": 1,
+                "progress": 0,
+                "reward": "100 BP",
+                "category": "Основные"
+        },
+        {
+                "id": "default-59",
+                "name": "Первая кровь",
+                "description": "Сделать первое убийство на капте",
+                "goal": 1,
+                "progress": 0,
+                "reward": "10 BP",
+                "category": "Секретные достижения"
+        },
+        {
+                "id": "default-60",
+                "name": "Гурман",
+                "description": "Пообедать в тюремной столовой 100 раз (только бесплатная еда)",
+                "goal": 100,
+                "progress": 0,
+                "reward": "100 BP",
+                "category": "Секретные достижения"
+        },
+        {
+                "id": "default-61",
+                "name": "Нездоровое везение",
+                "description": "Съесть неправильно приготовленную рыбу фугу и выжить",
+                "goal": 1,
+                "progress": 0,
+                "reward": "10 BP",
+                "category": "Секретные достижения"
+        },
+        {
+                "id": "default-62",
+                "name": "Слишком грубые руки",
+                "description": "Обидеть 200 коров",
+                "goal": 200,
+                "progress": 0,
+                "reward": "−50 BP",
+                "category": "Секретные достижения"
+        },
+        {
+                "id": "default-63",
+                "name": "Барон Дымхаузер",
+                "description": "Получить настроение от использования вейпа 100 раз",
+                "goal": 100,
+                "progress": 0,
+                "reward": "10 BP",
+                "category": "Секретные достижения"
+        },
+        {
+                "id": "default-64",
+                "name": "Аристократические замашки",
+                "description": "Получите настроение, покурив трубку с моноклем",
+                "goal": 1,
+                "progress": 0,
+                "reward": "10 BP",
+                "category": "Секретные достижения"
+        },
+        {
+                "id": "default-65",
+                "name": "Тост за победителя",
+                "description": "Открыть бутылку шампанского после победы",
+                "goal": 1,
+                "progress": 0,
+                "reward": "10 BP",
+                "category": "Секретные достижения"
+        },
+        {
+                "id": "default-66",
+                "name": "Стремительная карьера",
+                "description": "Посадить себя в федеральную тюрьму и отсидеть не менее 4х часов (не через бота, а арестовать самого себя)",
+                "goal": 1,
+                "progress": 0,
+                "reward": "25 BP",
+                "category": "Секретные достижения"
+        },
+        {
+                "id": "default-67",
+                "name": "Инвестировал в говно",
+                "description": "Поддержать местный сельскохозяйственный бизнес на 1.000.000$ (купить навоз на миллион у NPC)",
+                "goal": 1,
+                "progress": 0,
+                "reward": "Маска говна",
+                "category": "Секретные достижения"
+        },
+        {
+                "id": "default-68",
+                "name": "Культивировал кэш",
+                "description": "Вырастить денежное дерево на клумбе",
+                "goal": 1,
+                "progress": 0,
+                "reward": "31.000 RP",
+                "category": "Секретные достижения"
+        }
+];
+
       const TIMER_PRESETS = [
+        ['Ягодный пунш', 1800000],
         ['Почта', 600000],
         ['Организация', 7200000],
         ['Автоугон', 5400000],
@@ -330,18 +946,23 @@
         });
 
         const timers = Array.isArray(base.timers)
-          ? base.timers.filter((t) => t && t.name !== 'Ягодный пунш').map((t) => ({
+          ? base.timers.filter((t) => t).map((t) => ({
               id: t.id || uid(),
               name: String(t.name || 'Таймер'),
               duration: Math.max(0, Number(t.duration) || 0),
               end: Math.max(0, Number(t.end) || 0),
+              alertedEnd: Math.max(0, Number(t.alertedEnd) || 0),
             }))
           : TIMER_PRESETS.map(([name, duration]) => ({
               id: uid(),
               name,
               duration,
               end: 0,
+              alertedEnd: 0,
             }));
+        if (!timers.some((timer) => timer.name === 'Ягодный пунш')) {
+          timers.unshift({ id: uid(), name: 'Ягодный пунш', duration: 30 * 60 * 1000, end: 0, alertedEnd: 0 });
+        }
 
         const daily =
           base.daily && typeof base.daily === 'object'
@@ -351,6 +972,23 @@
         if (daily.date !== dayStamp()) {
           daily.date = dayStamp();
           daily.bp = 0;
+          daily.playMinutes = 0;
+          // Farm assignments are daily: reopen them at the start of a new local day.
+          tasks.forEach((task) => {
+            task.done = false;
+            task.count = 0;
+            task.awardedBP = 0;
+          });
+        }
+
+        const achievements = Array.isArray(base.achievements) ? [...base.achievements] : [];
+        if (Number(base.achievementCatalogVersion) < 1) {
+          const knownAchievementNames = new Set(achievements.map((item) => String(item?.name || '').trim().toLocaleLowerCase('ru')));
+          DEFAULT_ACHIEVEMENTS.forEach((item) => {
+            if (!knownAchievementNames.has(item.name.toLocaleLowerCase('ru'))) {
+              achievements.push({ ...item, id: uid(), progress: 0 });
+            }
+          });
         }
 
         const paymentTimers =
@@ -414,7 +1052,8 @@
           paymentVip: Boolean(base.paymentVip),
           paymentTimers,
           skills: Array.isArray(base.skills) ? base.skills : [],
-          achievements: Array.isArray(base.achievements) ? base.achievements : [],
+          achievements,
+          achievementCatalogVersion: 1,
           properties: Array.isArray(base.properties) ? base.properties : [],
           ideas: Array.isArray(base.ideas) ? base.ideas : [],
           notifications: Array.isArray(base.notifications) ? base.notifications : [],
@@ -476,6 +1115,9 @@
       let sharedTickets = [];
       let sharedUpdates = [];
       let navScrollLeft = 0;
+      let discordNoticeOpen = false;
+      let discordNoticeForUser = null;
+      let timerAudioContext = null;
 
       function showToast(msg) {
         toastMessage = msg;
@@ -485,6 +1127,43 @@
           toastMessage = '';
           renderApp();
         }, 3000);
+      }
+
+      function unlockTimerAudio() {
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return null;
+          if (!timerAudioContext) timerAudioContext = new AudioCtx();
+          if (timerAudioContext.state === 'suspended') timerAudioContext.resume().catch(() => {});
+          return timerAudioContext;
+        } catch (err) {
+          console.warn('Timer audio is unavailable:', err);
+          return null;
+        }
+      }
+
+      function playTimerAlarm() {
+        const ctx = unlockTimerAudio();
+        if (!ctx) return;
+        const play = () => {
+          const base = ctx.currentTime + 0.03;
+          [0, 0.28, 0.56].forEach((offset, index) => {
+            const start = base + offset;
+            const oscillator = ctx.createOscillator();
+            const gain = ctx.createGain();
+            oscillator.type = 'sine';
+            oscillator.frequency.setValueAtTime(index === 1 ? 1046 : 880, start);
+            gain.gain.setValueAtTime(0.0001, start);
+            gain.gain.exponentialRampToValueAtTime(0.18, start + 0.025);
+            gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.2);
+            oscillator.connect(gain);
+            gain.connect(ctx.destination);
+            oscillator.start(start);
+            oscillator.stop(start + 0.22);
+          });
+        };
+        if (ctx.state === 'suspended') ctx.resume().then(play).catch(() => {});
+        else play();
       }
 
       function addNotification(title, body) {
@@ -734,6 +1413,8 @@
           gameProfiles = [];
           activeGameProfileId = null;
           isDeveloper = false;
+          discordNoticeOpen = false;
+          discordNoticeForUser = null;
           sharedMacros = [];
           sharedMacroCategories = [];
           sharedTickets = [];
@@ -744,6 +1425,10 @@
         }
         const user = session.user;
         accountId = user.id;
+        if (discordNoticeForUser !== user.id) {
+          discordNoticeForUser = user.id;
+          discordNoticeOpen = true;
+        }
         discordUserId = user.id;
         const meta = user.user_metadata || {};
         const nick = meta.full_name || meta.global_name || meta.name || meta.preferred_username || meta.user_name || user.email || 'Discord игрок';
@@ -970,8 +1655,10 @@
                   if (taskFilter === 'todo' && t.done) return false;
                   return true;
                 });
-                const gotBP = catTasks.reduce((s, t) => s + (t.done ? Number(t.low) || 0 : 0), 0);
-                const maxBP = catTasks.reduce((s, t) => s + (Number(t.low) || 0), 0);
+                const gotBP = catTasks.reduce((sum, task) => sum + (task.done
+                  ? (Number.isFinite(Number(task.awardedBP)) ? Number(task.awardedBP) : Math.round((Number(task.low) || 0) * activeMultiplier))
+                  : 0), 0);
+                const maxBP = catTasks.reduce((sum, task) => sum + Math.round((Number(task.low) || 0) * activeMultiplier), 0);
                 const isCollapsed = Boolean(collapsedCats[cat]);
 
                 const cardsHtml = catTasks.length
@@ -983,12 +1670,17 @@
                             : t.done
                               ? 100
                               : 0;
+                        const scaledLow = Math.round((Number(t.low) || 0) * activeMultiplier);
+                        const scaledHigh = Math.round((Number(t.high ?? t.low) || 0) * activeMultiplier);
+                        const visibleReward = t.done
+                          ? (Number.isFinite(Number(t.awardedBP)) ? Number(t.awardedBP) : scaledLow)
+                          : scaledLow;
                         return `
                           <div draggable="true" data-task-id="${t.id}" data-task-cat="${escapeHtml(cat)}" class="farm-task-card flex flex-col justify-between rounded-xl border p-3 transition" style="background:${t.done ? (isLight ? '#e9f8ef' : '#172b1e') : isLight ? '#ffffff' : '#1e0d05'};border-color:${t.done ? (isLight ? '#b7dfc6' : '#265c3b') : subBorder}">
                             <div>
                               <div class="flex items-start justify-between gap-2">
                                 <b class="cursor-grab text-sm font-bold leading-snug">${escapeHtml(t.name)}</b>
-                                <span class="shrink-0 font-mono text-xs font-black text-[#fb923c]">+${t.low}${t.high !== t.low ? '/' + t.high : ''}</span>
+                                <span class="shrink-0 font-mono text-xs font-black text-[#fb923c]">+${visibleReward}${!t.done && scaledHigh !== scaledLow ? '–' + scaledHigh : ''} BP</span>
                               </div>
                               <div class="mt-1 text-xs opacity-70">
                                 ${t.target > 1 ? `${t.count || 0}/${t.target} · ` : ''}${t.done ? '✓ Выполнено' : 'В процессе'}
@@ -1370,38 +2062,54 @@
               </section>
             `;
           } else if (activePage === 'achievements') {
+            const achievementGroups = ['Основные', 'Секретные достижения'];
+            const achievementGroupHtml = achievementGroups.map((groupName) => {
+              const groupItems = (appData.achievements || []).filter((item) => (item.category || 'Основные') === groupName);
+              return `
+                <section class="mt-5 first:mt-4">
+                  <div class="mb-3 flex items-center justify-between gap-2">
+                    <h3 class="text-base font-extrabold text-[#ff9a3d]">${escapeHtml(groupName)}</h3>
+                    <span class="text-xs opacity-60">${groupItems.filter((a) => Number(a.progress || 0) >= Number(a.goal || 1)).length} / ${groupItems.length} выполнено</span>
+                  </div>
+                  <div class="grid grid-cols-1 gap-3 xl:grid-cols-2">
+                    ${groupItems.map((a) => {
+                      const goal = Math.max(1, Number(a.goal) || 1);
+                      const progress = Math.max(0, Math.min(goal, Number(a.progress) || 0));
+                      const pct = Math.min(100, Math.round((progress / goal) * 100));
+                      const done = progress >= goal;
+                      return `
+                        <article class="rounded-xl border p-3.5" style="background:${subBg};border-color:${subBorder}">
+                          <div class="flex items-start justify-between gap-2">
+                            <b class="text-sm font-extrabold leading-snug">${escapeHtml(a.name)}</b>
+                            <span class="shrink-0 rounded-full px-2 py-1 text-[10px] font-bold ${done ? 'bg-emerald-500/15 text-emerald-400' : 'bg-orange-500/10 text-[#ffb36b]'}">${done ? 'Выполнено' : 'В процессе'}</span>
+                          </div>
+                          ${a.description ? `<p class="mt-1.5 text-xs leading-relaxed opacity-75">${escapeHtml(a.description)}</p>` : ''}
+                          ${a.reward ? `<p class="mt-1.5 text-xs font-bold text-[#ffb36b]">Награда: ${escapeHtml(a.reward)}</p>` : ''}
+                          <div class="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-black/25"><div class="h-full rounded-full" style="width:${pct}%;background:${primaryGrad}"></div></div>
+                          <div class="mt-2.5 flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-2">
+                              <button type="button" data-action="step-ach" data-id="${a.id}" data-delta="-1" class="h-8 w-8 rounded-lg border text-sm font-black" style="background:${cardBg};border-color:${cardBorder}" aria-label="Уменьшить прогресс">−</button>
+                              <span class="min-w-[92px] text-center font-mono text-xs font-bold">${progress} / ${goal}</span>
+                              <button type="button" data-action="step-ach" data-id="${a.id}" data-delta="1" class="h-8 w-8 rounded-lg border text-sm font-black" style="background:${cardBg};border-color:${cardBorder}" aria-label="Увеличить прогресс">+</button>
+                            </div>
+                            <button type="button" data-action="delete-ach" data-id="${a.id}" class="rounded-lg border border-[#65333a] bg-[#3b2227] px-2.5 py-1.5 text-xs font-semibold text-[#ff9ba1]">Удалить</button>
+                          </div>
+                        </article>
+                      `;
+                    }).join('') || `<div class="rounded-xl border border-dashed p-4 text-xs opacity-65" style="border-color:${subBorder}">В этой категории пока нет достижений.</div>`}
+                  </div>
+                </section>
+              `;
+            }).join('');
+            const extraAchievements = (appData.achievements || []).filter((item) => !achievementGroups.includes(item.category || 'Основные'));
             pageHtml = `
               <div class="rounded-2xl border p-5 shadow-md" style="background:${cardBg};border-color:${cardBorder}">
                 <div class="flex flex-wrap items-center justify-between gap-2">
-                  <h2 class="text-xl font-bold">Достижения</h2>
+                  <div><h2 class="text-xl font-bold">Достижения</h2><p class="mt-1 text-xs opacity-65">Отмечай свой прогресс вручную. Достижения сохраняются в профиле.</p></div>
                   <button type="button" data-action="add-ach" class="nav-morph-btn rounded-xl px-4 py-2 text-xs font-extrabold text-white" style="background:${primaryGrad}">+ Добавить достижение</button>
                 </div>
-                <div class="mt-4 space-y-2.5">
-                  ${
-                    (appData.achievements || []).length
-                      ? appData.achievements
-                          .map((a) => {
-                            const pct = Math.min(100, Math.round(((a.progress || 0) / Math.max(1, a.goal || 1)) * 100));
-                            return `
-                              <div class="rounded-xl border p-3.5" style="background:${subBg};border-color:${subBorder}">
-                                <div class="flex items-center justify-between gap-2">
-                                  <b>${escapeHtml(a.name)}</b>
-                                  <span class="font-mono text-xs font-bold text-[#ff9a3d]">${a.progress || 0}/${a.goal || 1} (${pct}%)</span>
-                                </div>
-                                ${a.description ? `<p class="mt-1 text-xs opacity-75">${escapeHtml(a.description)}</p>` : ''}
-                                <div class="mt-2 h-2 w-full overflow-hidden rounded-full bg-black/25"><div class="h-full rounded-full" style="width:${pct}%;background:${primaryGrad}"></div></div>
-                                <div class="mt-2.5 flex gap-2">
-                                  <button type="button" data-action="step-ach" data-id="${a.id}" data-delta="1" class="rounded-lg border px-2.5 py-1 text-xs font-bold" style="background:${cardBg};border-color:${cardBorder}">+1</button>
-                                  <button type="button" data-action="step-ach" data-id="${a.id}" data-delta="-1" class="rounded-lg border px-2.5 py-1 text-xs font-bold" style="background:${cardBg};border-color:${cardBorder}">−1</button>
-                                  <button type="button" data-action="delete-ach" data-id="${a.id}" class="rounded-lg border border-[#65333a] bg-[#3b2227] px-2.5 py-1 text-xs font-semibold text-[#ff9ba1]">×</button>
-                                </div>
-                              </div>
-                            `;
-                          })
-                          .join('')
-                      : `<div class="rounded-xl border border-dashed p-6 text-center text-sm opacity-70" style="border-color:${subBorder}">Достижения ещё не добавлены.</div>`
-                  }
-                </div>
+                ${achievementGroupHtml}
+                ${extraAchievements.length ? `<section class="mt-5"><h3 class="mb-3 text-base font-extrabold text-[#ff9a3d]">Пользовательские</h3><div class="grid grid-cols-1 gap-3 xl:grid-cols-2">${extraAchievements.map((a) => `<article class="rounded-xl border p-3.5" style="background:${subBg};border-color:${subBorder}"><b>${escapeHtml(a.name)}</b><p class="mt-1 text-xs opacity-75">${escapeHtml(a.description || '')}</p><div class="mt-2 flex items-center gap-2"><button type="button" data-action="step-ach" data-id="${a.id}" data-delta="-1" class="rounded-lg border px-3 py-1" style="border-color:${cardBorder}">−</button><span class="font-mono text-xs">${Number(a.progress)||0} / ${Number(a.goal)||1}</span><button type="button" data-action="step-ach" data-id="${a.id}" data-delta="1" class="rounded-lg border px-3 py-1" style="border-color:${cardBorder}">+</button><button type="button" data-action="delete-ach" data-id="${a.id}" class="ml-auto rounded-lg border border-[#65333a] bg-[#3b2227] px-2 py-1 text-xs text-[#ff9ba1]">Удалить</button></div></article>`).join('')}</div></section>` : ''}
               </div>
             `;
           } else if (activePage === 'ideas') {
@@ -1457,7 +2165,7 @@
             pageHtml = `
               <div class="rounded-2xl border p-5 shadow-md" style="background:${cardBg};border-color:${cardBorder}">
                 <div class="flex flex-wrap items-center justify-between gap-2">
-                  <h2 class="text-xl font-bold">Таймеры</h2>
+                  <div><h2 class="text-xl font-bold">Таймеры</h2><p class="mt-1 text-xs opacity-65">По окончании таймера прозвучит сигнал, пока сайт открыт.</p></div>
                   <button type="button" data-action="add-timer" class="nav-morph-btn rounded-xl px-4 py-2 text-xs font-extrabold text-white" style="background:${primaryGrad}">+ Добавить таймер</button>
                 </div>
                 <div class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3">
@@ -1718,6 +2426,20 @@
             `
             : '';
 
+          const discordNoticeHtml = discordNoticeOpen
+            ? `
+              <div class="fixed inset-0 z-[70] flex items-center justify-center p-4" style="background:rgba(12,5,1,.82);backdrop-filter:blur(8px)">
+                <div class="w-full max-w-md rounded-2xl border p-6 text-center shadow-2xl" style="background:${cardBg};border-color:${cardBorder};color:${textColor}">
+                  <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-[#ff8a244d] bg-[#f97316]/10 text-3xl">💬</div>
+                  <h2 class="mt-4 text-xl font-extrabold">Вступи на Discord-сервер</h2>
+                  <p class="mt-2 text-sm leading-relaxed opacity-80">Чтобы получать Discord-уведомления и пользоваться связью с ботом, необходимо зайти на наш сервер.</p>
+                  <a href="https://discord.gg/DwJdtRzmVg" target="_blank" rel="noopener noreferrer" class="nav-morph-btn mt-5 inline-flex w-full items-center justify-center rounded-xl px-4 py-3 text-sm font-extrabold text-white" style="background:${primaryGrad}">Вступить на Discord-сервер</a>
+                  <button type="button" data-action="close-discord-notice" class="mt-3 w-full rounded-xl border px-4 py-2.5 text-sm font-bold" style="background:${subBg};border-color:${subBorder}">Продолжить на сайт</button>
+                </div>
+              </div>
+            `
+            : '';
+
           root.innerHTML = `
             <div class="min-h-screen w-full" style="background:${bgStyle};color:${textColor}">
               <div class="mx-auto w-full max-w-[1380px] px-3 pt-5 pb-20 sm:px-5">
@@ -1753,6 +2475,7 @@
               </div>
               ${authModalHtml}
               ${dialogHtml}
+              ${discordNoticeHtml}
             </div>
           `;
           const restoredNav = document.getElementById('htmlNavBar');
@@ -1784,6 +2507,9 @@
           loginWithDiscord();
         } else if (action === 'logout-dc') {
           logoutDiscord();
+        } else if (action === 'close-discord-notice') {
+          discordNoticeOpen = false;
+          renderApp();
         } else if (action === 'toggle-cat') {
           const cat = btn.dataset.cat;
           collapsedCats[cat] = !collapsedCats[cat];
@@ -1908,10 +2634,15 @@
           saveState();
           renderApp();
         } else if (action === 'reset-day') {
+          appData.tasks.forEach((task) => {
+            task.done = false;
+            task.count = 0;
+            task.awardedBP = 0;
+          });
           appData.daily = { date: dayStamp(), bp: 0, playMinutes: 0 };
           saveState();
           renderApp();
-          showToast('Дневная статистика сброшена');
+          showToast('Прогресс дневного фарма сброшен. Общий BP сохранён.');
         } else if (action === 'create-debt') {
           openModal(
             'Новая запись · Деньги',
@@ -2295,7 +3026,9 @@
         } else if (action === 'start-timer') {
           const t = appData.timers.find((x) => x.id === btn.dataset.id);
           if (t) {
+            unlockTimerAudio();
             t.end = Date.now() + (Number(t.duration) || 0);
+            t.alertedEnd = 0;
             saveState();
             renderApp();
           }
@@ -2303,6 +3036,7 @@
           const t = appData.timers.find((x) => x.id === btn.dataset.id);
           if (t) {
             t.end = 0;
+            t.alertedEnd = 0;
             saveState();
             renderApp();
           }
@@ -2720,10 +3454,20 @@
       });
 
       window.setInterval(() => {
-        if (
-          (activePage === 'timers' || activePage === 'payments') &&
-          (appData.timers || []).some((t) => (t.end || 0) > Date.now())
-        ) {
+        const now = Date.now();
+        const completed = [];
+        (appData.timers || []).forEach((timer) => {
+          const end = Number(timer.end) || 0;
+          if (end > 0 && end <= now && Number(timer.alertedEnd) !== end) {
+            timer.alertedEnd = end;
+            completed.push(timer.name || 'Таймер');
+          }
+        });
+        if (completed.length) {
+          saveState();
+          playTimerAlarm();
+          showToast(completed.length === 1 ? `Таймер «${completed[0]}» завершён` : `Завершились таймеры: ${completed.join(', ')}`);
+        } else if (activePage === 'timers' && (appData.timers || []).some((timer) => (timer.end || 0) > now)) {
           renderApp();
         }
       }, 1000);
